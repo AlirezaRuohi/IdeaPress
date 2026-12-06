@@ -3,7 +3,9 @@ name: Publish IdeaPress release
 on:
   push:
     branches: [main]
-    paths: [.github/workflows/release.yml]
+    paths:
+      - .github/workflows/release.yml
+      - 'docs/releases/v*.md'
   workflow_dispatch:
 
 permissions:
@@ -58,22 +60,34 @@ jobs:
         run: |
           set -euo pipefail
           tag="v$VERSION"
+          notes="docs/releases/$tag.md"
           if gh release view "$tag" > /dev/null 2>&1; then
-            echo "Release $tag already exists. Its published files were preserved."
+            if [[ -f "$notes" ]]; then
+              expected="$(cat "$notes")"
+              if [[ "$(gh release view "$tag" --json body --jq .body)" != "$expected" ]]; then
+                gh release edit "$tag" --notes-file "$notes"
+              fi
+              [[ "$(gh release view "$tag" --json body --jq .body)" == "$expected" ]]
+              echo "Verified the published release notes for $tag."
+            fi
+            gh release view "$tag" --json url,tagName,isDraft,assets
             exit 0
           fi
-          python3 - "$VERSION" <<'PY'
+          if [[ ! -f "$notes" ]]; then
+            notes="dist/release-notes.md"
+            python3 - "$VERSION" "$notes" <<'PY'
           import sys
           from pathlib import Path
 
-          version = sys.argv[1]
+          version, output = sys.argv[1:]
           sections = Path("CHANGELOG.md").read_text().split("\n## ")
           notes = next(section for section in sections if section.startswith(version + " "))
-          Path("dist/release-notes.md").write_text(notes.partition("\n")[2].strip() + "\n")
+          Path(output).write_text(notes.partition("\n")[2].strip() + "\n")
           PY
+          fi
           gh release create "$tag" \
             "dist/ideapress-bridge-$VERSION.zip" \
             "dist/ideapress-source-$VERSION.zip" \
             --target "$GITHUB_SHA" --title "IdeaPress $VERSION" \
-            --notes-file dist/release-notes.md --latest
+            --notes-file "$notes" --latest
           gh release view "$tag" --json url,tagName,isDraft,assets
