@@ -1,0 +1,13 @@
+import {digest} from './crypto.js';
+const bad=(m,status=400)=>Object.assign(Error(m),{status});
+export const MAX_UPLOAD=2097152;
+export async function readUpload(request){const reader=request.body?.getReader();if(!reader)throw bad('Select an image');const chunks=[];let size=0;try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>MAX_UPLOAD){await reader.cancel();throw bad('Image exceeds 2 MiB',413);}chunks.push(value);}}finally{reader.releaseLock();}const data=new Uint8Array(size);let offset=0;for(const c of chunks){data.set(c,offset);offset+=c.length;}return data;}
+export async function performUpload({store,wp,quota,id,token,file}){
+ const u=await store.upload(id);if(u.state!=='waiting')throw bad('Upload already started; check_upload before retrying.',409);if(u.expires<=Date.now()||digest(token||'')!==u.token_hash)throw bad('Upload link expired or invalid',403);
+ const bytes=Buffer.from(file.bytes),mime=file.mime?.split(';')[0],name=String(file.name||'').replace(/[^a-zA-Z0-9._-]/g,'_').slice(0,150);if(!name||!bytes.length||bytes.length>MAX_UPLOAD)throw bad('Select an image up to 2 MiB',413);if(String(file.alt||'').length>2000)throw bad('Alt text too long');
+ const signature=mime==='image/jpeg'?bytes[0]===255&&bytes[1]===216&&bytes[2]===255:mime==='image/png'?bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):mime==='image/gif'?/^GIF8[79]a$/.test(bytes.subarray(0,6).toString()):mime==='image/webp'?bytes.subarray(0,4).toString()==='RIFF'&&bytes.subarray(8,12).toString()==='WEBP':false;
+ if(!signature)throw bad('Only valid JPEG, PNG, GIF and WebP images are supported');await quota?.execute();const site=await store.site(u.site_id),operation=await store.propose(u.site_id,'upload_local_media',{name,mime,bytes:bytes.length,sha256:digest(bytes),upload_id:id},null);
+ if(!await store.claimUpload(id,token,name,bytes.length,operation)){await store.decline(operation);throw bad('Upload already claimed',409);}if(!await store.claim(operation))throw bad('Upload approval expired',409);
+ try{const result=await wp(site,'/ideapress/v1/media-upload','POST',{upload_id:id,name,mime,base64:bytes.toString('base64'),alt_text:file.alt||''});await store.finishUpload(id,'succeeded',result);await store.finish(operation,'succeeded',result);await store.audit(u.site_id,'upload_local_media','succeeded','',`owner / wp:${site.username}`);return {upload_id:id,state:'succeeded',result};}
+ catch(e){const result={message:e.message,verify_before_retry:true};await store.finishUpload(id,'uncertain',result);await store.finish(operation,'failed',result);await store.audit(u.site_id,'upload_local_media','failed','',`owner / wp:${site.username}`);throw e;}
+}

@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS fleet_jobs (id TEXT PRIMARY KEY, operations TEXT NOT NULL, created INTEGER NOT NULL);

@@ -1,0 +1,15 @@
+services:
+  ideapress:
+    build: .
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3100
+      DATA_DIR: /app/data
+    ports:
+      - "127.0.0.1:3100:3100"
+    volumes:
+      - ideapress-data:/app/data
+    restart: unless-stopped
+volumes:
+  ideapress-data:

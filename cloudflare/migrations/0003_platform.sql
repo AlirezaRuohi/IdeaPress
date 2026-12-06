@@ -1,0 +1,16 @@
+CREATE TABLE IF NOT EXISTS quota_usage (day TEXT PRIMARY KEY, requests INTEGER NOT NULL DEFAULT 0, d1_reads INTEGER NOT NULL DEFAULT 0, d1_writes INTEGER NOT NULL DEFAULT 0, browser_ms INTEGER NOT NULL DEFAULT 0, queue_ops INTEGER NOT NULL DEFAULT 0, tools INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS provider_gates (name TEXT PRIMARY KEY, next_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS upload_requests (id TEXT PRIMARY KEY, site_id TEXT NOT NULL REFERENCES sites(id), token_hash TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'waiting', created INTEGER NOT NULL, expires INTEGER NOT NULL, result TEXT, filename TEXT, bytes INTEGER, operation_id TEXT);
+CREATE TABLE IF NOT EXISTS operation_authorizations (operation_id TEXT PRIMARY KEY REFERENCES operations(id) ON DELETE CASCADE, job_id TEXT NOT NULL REFERENCES fleet_jobs(id), expires INTEGER NOT NULL);
+ALTER TABLE fleet_jobs ADD COLUMN state TEXT NOT NULL DEFAULT 'planned';
+ALTER TABLE fleet_jobs ADD COLUMN approved_at INTEGER;
+ALTER TABLE fleet_jobs ADD COLUMN authorized_until INTEGER;
+ALTER TABLE fleet_jobs ADD COLUMN lease TEXT;
+ALTER TABLE fleet_jobs ADD COLUMN lease_until INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE fleet_jobs ADD COLUMN last_error TEXT;
+ALTER TABLE fleet_jobs ADD COLUMN stop_on_error INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE sites ADD COLUMN disabled INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE audit ADD COLUMN actor TEXT NOT NULL DEFAULT 'owner';
+CREATE INDEX IF NOT EXISTS operations_created ON operations(created DESC);
+CREATE INDEX IF NOT EXISTS fleet_created ON fleet_jobs(created DESC);
+CREATE INDEX IF NOT EXISTS upload_expires ON upload_requests(expires);

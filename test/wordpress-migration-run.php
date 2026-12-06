@@ -1,0 +1,20 @@
+<?php
+require '/wordpress/wp-load.php';wp_set_current_user(1);
+function migration_call($method,$path,$data=array()){$r=new WP_REST_Request($method,$path);foreach($data as $k=>$v)$r->set_param($k,$v);return rest_do_request($r);}
+function migration_check($ok,$message){if(!$ok)throw new Exception('FAILED: '.$message);echo 'PASS: '.$message."\n";}
+$sources=array();foreach(array('function ideapress_graph_base(){return 1;}','function ideapress_graph_user(){return ideapress_graph_base();}','function ideapress_graph_base(){return 3;}') as $i=>$code){$r=migration_call('POST','/ideapress/v1/wpcode',array('title'=>'PHP graph '.$i,'code_type'=>'php','code'=>$code,'location'=>'frontend_only','auto_insert'=>true));migration_check($r->get_status()===200,'Create inactive real WPCode PHP dependency fixture '.$i);$sources[]=$r->get_data()['snippet'];}
+$graph=migration_call('GET','/ideapress/v1/wpcode-migration')->get_data();$edge=false;foreach($graph['possible_dependency_edges'] as $e)if($e['from']===$sources[1]['id']&&$e['to']===$sources[0]['id'])$edge=true;
+migration_check($edge,'Bounded static dependency graph links PHP callers to local symbol definitions');migration_check(count($graph['duplicate_definitions'])>0&&!$graph['automatic_cutover_allowed'],'Duplicate definitions are flagged without pretending to prove safe cutover');
+migration_check(strpos(wp_json_encode($graph),'return 1;')===false,'Dependency inventory omits source code and literal values');
+$source=$sources[0];$path='/ideapress/v1/wpcode-migration/'.$source['id'];$unmapped=migration_call('GET',$path)->get_data();migration_check(!$unmapped['eligible'],'PHP import never guesses its request context');
+$mapping=array('hook'=>'ideapress_migration_fixture','contexts'=>array('frontend'),'priority'=>5,'accepted_args'=>0);
+$plan=migration_call('POST',$path.'/plan',array('mapping'=>$mapping))->get_data();migration_check($plan['eligible']&&$plan['native_location']==='php_hook'&&$plan['semantic_equivalence']==='not_verified','Explicit mapping is eligible only for inactive copying; equivalence is not fabricated');
+$import=migration_call('POST',$path,array('base_hash'=>$source['hash'],'mapping'=>$mapping))->get_data();$native=$import['snippet'];migration_check(!$native['active']&&$native['hook']===$mapping['hook']&&$native['contexts']===$mapping['contexts'],'PHP mapping is preserved in a native inactive copy');
+$again=migration_call('POST',$path,array('base_hash'=>$source['hash'],'mapping'=>$mapping))->get_data();migration_check($again['status']==='already_imported'&&$again['snippet']['id']===$native['id'],'Same source and same mapping are idempotent');
+$other_mapping=$mapping;$other_mapping['priority']=6;$other=migration_call('POST',$path,array('base_hash'=>$source['hash'],'mapping'=>$other_mapping))->get_data()['snippet'];migration_check($other['id']!==$native['id'],'A changed mapping does not silently return an older incompatible copy');
+$active=migration_call('POST','/ideapress/v1/snippets/'.$native['id'].'/status',array('base_hash'=>$native['hash'],'active'=>true,'backup_confirmed'=>true))->get_data()['snippet'];
+migration_check(migration_call('POST','/ideapress/v1/snippets/'.$other['id'].'/status',array('base_hash'=>$other['hash'],'active'=>true,'backup_confirmed'=>true))->get_status()===409,'Two native copies of the same source cannot execute simultaneously');
+$stopped=migration_call('POST','/ideapress/v1/snippets/'.$active['id'].'/status',array('base_hash'=>$active['hash'],'active'=>false))->get_data()['snippet'];
+$edit=migration_call('POST','/ideapress/v1/wpcode',array('id'=>$source['id'],'base_hash'=>$source['hash'],'title'=>$source['title'],'code_type'=>'php','location'=>'frontend_only','auto_insert'=>true,'code'=>'function ideapress_graph_base(){return 2;}'));
+migration_check($edit->get_status()===200&&migration_call('POST','/ideapress/v1/snippets/'.$stopped['id'].'/status',array('base_hash'=>$stopped['hash'],'active'=>true,'backup_confirmed'=>true))->get_status()===409,'Source edits invalidate stale migration activation even while source is inactive');
+echo "WORDPRESS_MIGRATION_PASSED\n";

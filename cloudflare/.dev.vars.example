@@ -1,0 +1,5 @@
+# Local simulation only. Never deploy these example values as secrets.
+ADMIN_PASSWORD=local-development-password-change-me
+ENCRYPTION_KEY=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+MCP_TOKEN=local-development-token-change-before-deploying
+WP_ALLOWED_HOSTS=your-wordpress.example

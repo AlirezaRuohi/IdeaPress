@@ -1,0 +1,28 @@
+name: Verify and package
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run cf:build
+      - run: npm run cf:test
+      - run: npm run test:wordpress
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - run: npm run package:plugin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ideapress-bridge
+          path: dist/ideapress-bridge-0.2.0.zip

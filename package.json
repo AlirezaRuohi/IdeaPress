@@ -1,0 +1,62 @@
+{
+  "name": "ideapress",
+  "version": "0.12.1",
+  "private": true,
+  "type": "module",
+  "description": "WordPress MCP bridge and shared plugin for ChatGPT and Codex",
+  "engines": {
+    "node": ">=24.18.0"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "dev": "node --watch --env-file-if-exists=.env scripts/dev.js",
+    "test": "node --test test/*.test.js",
+    "check": "node scripts/check.js",
+    "package:plugin": "python3 scripts/package.py",
+    "setup": "node scripts/setup.js",
+    "mcp:stdio": "node --env-file-if-exists=.env server/stdio.js",
+    "test:media:staging": "node test/wordpress-native-media.mjs",
+    "test:wordpress": "node scripts/wordpress-test.js",
+    "test:wordpress:advanced": "node scripts/wordpress-advanced-test.js",
+    "test:browser": "node test/browser.mjs",
+    "package:chatgpt": "node --env-file-if-exists=.env scripts/package-chatgpt.js",
+    "cf:init": "node scripts/cloudflare-setup.js",
+    "cf:upgrade": "node scripts/cloudflare-upgrade.js",
+    "cf:build": "wrangler deploy --dry-run --config cloudflare/wrangler.example.jsonc --outdir dist/cloudflare",
+    "cf:test": "node test/cloudflare-runtime.mjs",
+    "cf:migrate:local": "wrangler d1 migrations apply DB --local --config cloudflare/wrangler.jsonc",
+    "cf:dev": "wrangler dev --local --config cloudflare/wrangler.jsonc",
+    "cf:deploy": "node scripts/cloudflare-deploy.js",
+    "cf:secrets": "wrangler secret bulk cloudflare/.secrets.json --config cloudflare/wrangler.jsonc",
+    "catalog:update": "node scripts/catalog-contract.js",
+    "catalog:check": "node scripts/catalog-contract.js --check",
+    "precf:build": "npm run bridge:asset && npm run catalog:check",
+    "precf:deploy": "npm run bridge:asset && npm run catalog:check",
+    "prestart": "npm run bridge:asset && npm run catalog:check",
+    "test:staging": "node scripts/staging-test.js",
+    "test:staging:fixture": "node scripts/staging-fixture-test.js",
+    "bridge:asset": "node scripts/bridge-asset.js",
+    "test:approval:browser": "node test/approval-browser.mjs",
+    "test:wordpress:connection": "node scripts/wordpress-connection-test.js",
+    "test:wordpress:smoke": "node scripts/wordpress-smoke-test.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.2.1",
+    "fflate": "0.8.3",
+    "helmet": "^8.1.0",
+    "ipaddr.js": "^2.2.0",
+    "undici": "^7.16.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@fontsource/vazirmatn": "^5.2.8",
+    "@wp-playground/cli": "^3.1.64",
+    "esbuild": "0.28.1",
+    "miniflare": "4.20260730.0",
+    "php-parser": "^3.4.0",
+    "playwright": "1.61.1",
+    "wrangler": "4.161.0"
+  }
+}

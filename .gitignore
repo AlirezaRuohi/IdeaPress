@@ -1,0 +1,17 @@
+node_modules/
+.env
+.env.*
+!.env.example
+data/
+dist/
+*.log
+*.sqlite*
+.wrangler/
+cloudflare/wrangler.jsonc
+cloudflare/.dev.vars
+cloudflare/.secrets.json
+test/staging/baselines/
+test-results/
+playwright-report/
+staging.json
+public/ideapress-bridge.zip

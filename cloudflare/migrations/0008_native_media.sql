@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS native_media ( id TEXT PRIMARY KEY, site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE, actor TEXT NOT NULL, request_id TEXT NOT NULL, manifest TEXT NOT NULL, bytes INTEGER NOT NULL, state TEXT NOT NULL DEFAULT 'receiving', expires INTEGER NOT NULL, UNIQUE(site_id, actor, request_id) );
+CREATE INDEX IF NOT EXISTS native_media_expiry ON native_media(expires);
+CREATE TABLE IF NOT EXISTS native_media_parts ( upload_id TEXT NOT NULL REFERENCES native_media(id) ON DELETE CASCADE, part INTEGER NOT NULL, sha256 TEXT NOT NULL, ciphertext TEXT NOT NULL, PRIMARY KEY(upload_id, part) );

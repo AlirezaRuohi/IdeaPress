@@ -1,0 +1,10 @@
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { configFromEnv } from './config.js';
+import { createStore } from './store.js';
+import { createWordPress } from './wordpress.js';
+import { createTools } from './tools.js';
+import { createMcp } from './mcp.js';
+import {createQuota} from './quota.js';
+import {validateConnectionUrl} from './site-connections.js';
+const config=configFromEnv(),store=createStore(config.directory,config.key);
+await createMcp(createTools(store,createWordPress(),config.publicUrl,config.analysis,{quota:createQuota(store,config.quotaEnv),validateConnectionUrl:url=>validateConnectionUrl(url,config.allowedHosts)}),'mcp/stdio').connect(new StdioServerTransport());

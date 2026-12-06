@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS approval_policies(site_id TEXT NOT NULL REFERENCES sites(id),actor TEXT NOT NULL,mode TEXT NOT NULL DEFAULT 'strict',inline_enabled INTEGER NOT NULL DEFAULT 0,revision TEXT NOT NULL,PRIMARY KEY(site_id,actor));
+CREATE TABLE IF NOT EXISTS approval_tickets(hash TEXT PRIMARY KEY,operation_id TEXT NOT NULL REFERENCES operations(id),site_id TEXT NOT NULL REFERENCES sites(id),actor TEXT NOT NULL,payload_hash TEXT NOT NULL,policy_revision TEXT NOT NULL,expires INTEGER NOT NULL,used INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS approval_grants(site_id TEXT NOT NULL REFERENCES sites(id),actor TEXT NOT NULL,scope TEXT NOT NULL,policy_revision TEXT NOT NULL,expires INTEGER NOT NULL,remaining INTEGER NOT NULL,PRIMARY KEY(site_id,actor,scope));
+CREATE INDEX IF NOT EXISTS approval_ticket_expiry ON approval_tickets(expires);

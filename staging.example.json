@@ -1,0 +1,9 @@
+{
+  "staging_origin": "https://staging.example.com",
+  "production_origin": "https://example.com",
+  "max_diff_pixel_ratio": 0.001,
+  "max_cls": 0.1,
+  "pages": [
+    {"name": "home", "path": "/", "ready_selector": "main"}
+  ]
+}
