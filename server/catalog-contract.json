@@ -1,8 +1,8 @@
 {
-  "all_hash": "669085ca556a0186682a4a6f3f082d8585fb5ca56772fde9739ab9eb8224af76",
+  "all_hash": "19843d6dc1bb1bcd19bc70193d23c4ce32cd49aa4cf4553a296ce9be2ec2e7f2",
   "metadata_fingerprint": "f65da405e84409075e8591ffe074adf6db46b49205488fdcc9aedcbdc9658a39",
-  "model_hash": "a9d77cb7823a338f3743899246ef922572322e60028761468367390d2c9908d8",
-  "release": "0.12.1",
+  "model_hash": "bfcd3e3b85832a7d0a2adb2265717fffed7f0a5620d9a2bc2335e8b35f020144",
+  "release": "1.0.0",
   "tool_counts": {
     "all": 112,
     "app_only": 1,

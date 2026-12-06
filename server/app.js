@@ -37,7 +37,7 @@ export function createApp({config,store,engine,wp,jobs,chat = assistant}) {
   });
   app.get('/api/session',owner,(req,res)=>{let ready=true;try{pluginFiles(config.publicUrl);}catch{ready=false;}res.json({ok:true,ai:!!config.openaiKey,mcp_url:`${config.publicUrl}/mcp`,plugin_export_ready:ready});});
   app.post('/api/logout',owner,(req,res)=>{store.logout(cookie(req));setCookie(res,'',0);res.json({ok:true});});
-  app.get('/health',(_req,res)=>res.json({ok:true,version:'0.12.1',tool_count:engine.tools.size}));
+  app.get('/health',(_req,res)=>res.json({ok:true,version:pluginVersion,tool_count:engine.tools.size}));
   app.post('/connect/:action',rate,async(req,res)=>{
     if(req.get('origin')||!req.is('application/json'))throw Object.assign(Error('Server-to-server JSON required'),{status:403});
     const action=req.params.action;if(!['verify','complete','cancel'].includes(action))return res.sendStatus(404);

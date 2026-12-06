@@ -2,6 +2,7 @@
 if (!defined('ABSPATH')) { exit; }
 
 final class IdeaPress_Bridge {
+    const VERSION = '1.0.0';
     const NS = 'ideapress/v1';
     const DRAFT = 'ideapress_draft';
     const PREVIOUS = 'ideapress_previous_theme';
@@ -50,7 +51,7 @@ final class IdeaPress_Bridge {
             $plugins[] = array('file'=>$file,'name'=>$plugin['Name'],'version'=>$plugin['Version'],'active'=>is_plugin_active($file));
         }
         $theme = wp_get_theme();
-        return array('name'=>get_bloginfo('name'),'site_url'=>untrailingslashit(site_url()),'url'=>home_url(),'wordpress'=>get_bloginfo('version'),'php'=>PHP_VERSION,'bridge'=>'0.8.0','theme'=>array('name'=>$theme->get('Name'),'stylesheet'=>get_stylesheet(),'template'=>get_template()),'plugins'=>$plugins,'capabilities'=>array('draft_themes','preview','rollback','media_import','native_media_transfer_v1','exact_edit','file_search','classic_themes','elementor_documents','elementor_widgets','elementor_backups','rest_api','extension_management','core_updates','wp_cli_host_dependent','abilities_host_dependent','diagnostics','wpcode_host_dependent','media_device_upload','file_outline','cli_read_allowlist','ability_schema','native_snippets','native_snippet_revisions','native_snippet_recovery','one_click_connection','scoped_application_passwords','php_hook_contexts','snippet_publish_pipeline','snippet_execution_receipt_v2','wp_api_emulation','exact_content_patch','wpcode_migration_dry_run','woocommerce_scalar_optional'),'woocommerce_available'=>function_exists('wc_get_product'),'multisite'=>is_multisite());
+        return array('name'=>get_bloginfo('name'),'site_url'=>untrailingslashit(site_url()),'url'=>home_url(),'wordpress'=>get_bloginfo('version'),'php'=>PHP_VERSION,'bridge'=>self::VERSION,'theme'=>array('name'=>$theme->get('Name'),'stylesheet'=>get_stylesheet(),'template'=>get_template()),'plugins'=>$plugins,'capabilities'=>array('draft_themes','preview','rollback','media_import','native_media_transfer_v1','exact_edit','file_search','classic_themes','elementor_documents','elementor_widgets','elementor_backups','rest_api','extension_management','core_updates','wp_cli_host_dependent','abilities_host_dependent','diagnostics','wpcode_host_dependent','media_device_upload','file_outline','cli_read_allowlist','ability_schema','native_snippets','native_snippet_revisions','native_snippet_recovery','one_click_connection','scoped_application_passwords','php_hook_contexts','snippet_publish_pipeline','snippet_execution_receipt_v2','wp_api_emulation','exact_content_patch','wpcode_migration_dry_run','woocommerce_scalar_optional'),'woocommerce_available'=>function_exists('wc_get_product'),'multisite'=>is_multisite());
     }
     private static function lock() {
         // add_option is atomic because option_name is unique. No automatic expiry:

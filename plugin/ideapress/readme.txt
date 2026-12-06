@@ -3,7 +3,7 @@ Contributors: ideapress
 Requires at least: 6.5
 Tested up to: 6.9
 Requires PHP: 8.1
-Stable tag: 0.8.0
+Stable tag: 1.0.0
 License: GPLv2 or later
 
 Connect your WordPress site to a self-hosted IdeaPress dashboard and MCP server.
@@ -45,6 +45,9 @@ A successful health response must still match the activated release hash. Concur
 One-click site-specific consent, read/manage REST scopes, resume/revocation, PHP action-hook contexts,
 explicit PHP migration mapping, source drift and duplicate activation guards, bounded dependency inventory.
 Normal deactivation revokes owned scoped passwords. Scope enforcement requires the active Bridge.
+
+== 1.0.0 ==
+* First stable GitHub release. The WordPress plugin and MCP server share the same release version.
 
 == 0.8.0 ==
 * Native resumable raster media transfer, verified media receipts and optional featured-image assignment.

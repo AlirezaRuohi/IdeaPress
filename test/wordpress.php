@@ -6,7 +6,7 @@ wp_set_current_user(0);
 check(is_wp_error(IdeaPress_Bridge::allowed()),'Unauthenticated bridge access denied');
 wp_set_current_user(1);
 check(IdeaPress_Bridge::allowed()===true,'Administrator bridge access allowed');
-$info=IdeaPress_Bridge::info();check($info['bridge']==='0.8.0','Bridge diagnostics');
+$info=IdeaPress_Bridge::info();check($info['bridge']==='1.0.0','Bridge diagnostics');
 $original=get_stylesheet();$draft=IdeaPress_Bridge::create_draft();check(!is_wp_error($draft)&&$draft['exists'],'Create real theme draft');
 check(get_stylesheet()===$original,'Draft leaves active theme unchanged');
 check(is_wp_error(IdeaPress_Bridge::create_draft()),'Existing draft preserved');

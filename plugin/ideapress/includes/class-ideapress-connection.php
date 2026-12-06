@@ -14,7 +14,7 @@ final class IdeaPress_Connection {
         register_rest_route('ideapress/v1','/connect/info',array('methods'=>'GET','permission_callback'=>'__return_true','callback'=>array(__CLASS__,'discovery')));
         foreach(array('self'=>'GET','revoke'=>'POST') as $name=>$method)register_rest_route('ideapress/v1','/connection/'.$name,array('methods'=>$method,'permission_callback'=>array('IdeaPress_Bridge','allowed'),'callback'=>array(__CLASS__,$name==='self'?'identity':'revoke')));
     }
-    public static function discovery(){return array('protocol'=>1,'bridge'=>'0.8.0','site_url'=>untrailingslashit(site_url()),'application_passwords_available'=>wp_is_application_passwords_available(),'multisite'=>is_multisite());}
+    public static function discovery(){return array('protocol'=>1,'bridge'=>IdeaPress_Bridge::VERSION,'site_url'=>untrailingslashit(site_url()),'application_passwords_available'=>wp_is_application_passwords_available(),'multisite'=>is_multisite());}
     private static function record($uuid){return get_option('ideapress_key_'.$uuid,false);}
     public static function auth_errors($error,$user,$item,$password){$r=self::record($item['uuid']);if($r&&((int)$r['user_id']!==(int)$user->ID||($item['app_id']??'')!==$r['connection_id']||!defined('REST_REQUEST')||!REST_REQUEST))$error->add('ideapress_rest_only','This IdeaPress credential binding or REST request is not permitted.');}
     public static function authenticated($user,$item){unset($GLOBALS['ideapress_connection_auth']);$r=self::record($item['uuid']);if($r&&(int)$r['user_id']===(int)$user->ID&&($item['app_id']??'')===$r['connection_id'])$GLOBALS['ideapress_connection_auth']=array_merge($r,array('credential_uuid'=>$item['uuid']));}

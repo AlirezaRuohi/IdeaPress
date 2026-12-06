@@ -2,7 +2,7 @@
 /**
  * Plugin Name: IdeaPress Bridge
  * Description: Connect WordPress to your self-hosted IdeaPress dashboard and MCP server.
- * Version: 0.8.0
+ * Version: 1.0.0
  * Update URI: false
  * Requires at least: 6.5
  * Requires PHP: 8.1

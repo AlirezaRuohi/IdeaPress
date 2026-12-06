@@ -11,7 +11,7 @@ if(function_exists('wp_register_ability')) {
         wp_register_ability('ideapress-test/read',array('label'=>'Read fixture','description'=>'Read-only fixture with explicit annotations.','category'=>'ideapress-test','meta'=>array('show_in_rest'=>true,'annotations'=>array('readonly'=>true,'destructive'=>false)),'input_schema'=>array('type'=>'object'),'output_schema'=>array('type'=>'object'),'permission_callback'=>function(){return current_user_can('manage_options');},'execute_callback'=>function(){return array('value'=>'read-only');}));
     });
 }
-wp_set_current_user(1); $info=advanced_rest('GET','/ideapress/v1/info')->get_data(); check_advanced($info['bridge']==='0.8.0','Bridge 0.6 diagnostics');
+wp_set_current_user(1); $info=advanced_rest('GET','/ideapress/v1/info')->get_data(); check_advanced($info['bridge']==='1.0.0','Bridge release diagnostics');
 check_advanced(get_plugin_data(WP_PLUGIN_DIR.'/ideapress/ideapress.php',false,false)['UpdateURI']==='false','Private bridge cannot be replaced by a same-slug WordPress.org update');
 $inventory=advanced_rest('GET','/ideapress/v1/inventory'); check_advanced($inventory->get_status()===200 && count($inventory->get_data()['plugins'])>0,'Read real plugin/theme inventory');
 $routes=advanced_rest('GET','/ideapress/v1/rest-routes')->get_data(); check_advanced(in_array('wp/v2',$routes['namespaces'],true),'Discover REST namespaces');

@@ -61,7 +61,7 @@ async function main() {
   const post_id=v['post-id']===undefined?undefined:Number(v['post-id']);
   if(post_id!==undefined&&(!Number.isSafeInteger(post_id)||post_id<1))throw Error('Invalid post ID.');
   console.error('IdeaPress request ID '+request_id+' (reuse --request-id to resume).');
-  const client=new Client({name:'IdeaPress binary media adapter',version:'0.12.1'});
+  const client=new Client({name:'IdeaPress binary media adapter',version:'1.0.0'});
   try {
     await client.connect(new StreamableHTTPClientTransport(endpoint,{requestInit:{headers:{authorization:'Bearer '+authorization},redirect:'error'}}));
     const result=await stageFile(client,{site_id:v.site,request_id,bytes,filename:basename(v.file),post_id,

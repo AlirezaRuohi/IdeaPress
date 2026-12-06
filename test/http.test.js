@@ -36,7 +36,7 @@ test('authenticated owner exports a credential-free plugin for the configured HT
   const request=(path,body,headers={})=>new Promise((resolve,reject)=>{const req=httpRequest(f.url+path,{method:body===undefined?'GET':'POST',headers:{host:'ideapress.example','content-type':'application/json',...headers}},res=>{const chunks=[];res.on('data',c=>chunks.push(c));res.on('end',()=>{const h=new Headers();for(const [k,v] of Object.entries(res.headers))for(const value of Array.isArray(v)?v:[v])if(value!==undefined)h.append(k,value);resolve(new Response(Buffer.concat(chunks),{status:res.statusCode,headers:h}));});});req.on('error',reject);req.end(body===undefined?undefined:JSON.stringify(body));});
   assert.equal((await request('/api/plugin/archive')).status,401);
   const login=await request('/api/login',{password:f.config.adminPassword},{origin:f.config.publicUrl});const cookie=login.headers.get('set-cookie').split(';')[0];
-  const response=await request('/api/plugin/archive',undefined,{cookie});assert.equal(response.status,200);assert.match(response.headers.get('content-disposition'),/ideapress-chatgpt-codex-0\.12\.1\.zip/);
+  const response=await request('/api/plugin/archive',undefined,{cookie});assert.equal(response.status,200);assert.match(response.headers.get('content-disposition'),/ideapress-chatgpt-codex-1\.0\.0\.zip/);
   const files=unzipSync(new Uint8Array(await response.arrayBuffer()));const mcp=JSON.parse(strFromU8(files['ideapress/mcp.json']));assert.equal(mcp.mcpServers.ideapress.url,f.config.publicUrl+'/mcp');
   for(const content of Object.values(files)){const text=strFromU8(content);assert(!text.includes(f.config.adminPassword));assert(!text.includes(f.config.mcpToken));}
  }finally{await f.cleanup();}

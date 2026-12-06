@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0 — First stable GitHub release
+
+- WordPress Bridge, Cloudflare Worker and MCP server share version 1.0.0.
+- The release includes an installable WordPress plugin ZIP and the full source ZIP.
+- IdeaPress connects WordPress to ChatGPT and Codex over MCP. The owner can approve writes, including native media uploads and featured-image assignment, from compatible client interfaces.
+- Includes the signed ChatGPT file-reference support shipped in 0.12.1. Existing sites using Bridge 0.8.0 can upgrade the Worker separately.
+
 ## 0.12.1 — Worker/Node attachment ingress hotfix
 
 - Accepts authorized ChatGPT CDN references and scoped, signed object downloads from known attachment storage families.

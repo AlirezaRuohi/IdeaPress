@@ -1,7 +1,7 @@
 import { zipSync, strToU8 } from 'fflate';
 import { publicIP } from './urls.js';
 
-export const pluginVersion = '0.12.1';
+export const pluginVersion = '1.0.0';
 
 export function pluginFiles(publicUrl, license) {
   const origin = new URL(publicUrl);

@@ -1,6 +1,7 @@
 import contract from './catalog-contract.json' with {type:'json'};
 import {digest} from './crypto.js';
-export const release='0.12.1';
+import {pluginVersion} from './plugin-content.js';
+export const release=pluginVersion;
 export function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));return value;}
 export const hashContract=value=>digest(JSON.stringify(canonical(value)));
 export const metadataFingerprint=tools=>hashContract([...tools.values()].map(t=>({name:t.name,description:t.description,readOnly:t.readOnly,appOnly:!!t.appOnly,fileParams:t.fileParams??null,input_fields:Object.keys(t.schema.shape)})).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0));
