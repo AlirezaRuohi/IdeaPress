@@ -1,5 +1,7 @@
 # IdeaPress
 
+**فارسی** · [English](docs/readme/en.md) · [العربية](docs/readme/ar.md) · [Español](docs/readme/es.md) · [Français](docs/readme/fr.md) · [Deutsch](docs/readme/de.md) · [Português (Brasil)](docs/readme/pt-BR.md) · [Italiano](docs/readme/it.md) · [Türkçe](docs/readme/tr.md) · [Русский](docs/readme/ru.md) · [Українська](docs/readme/uk.md) · [简体中文](docs/readme/zh-Hans.md) · [繁體中文](docs/readme/zh-Hant.md) · [日本語](docs/readme/ja.md) · [한국어](docs/readme/ko.md) · [हिन्दी](docs/readme/hi.md) · [اردو](docs/readme/ur.md) · [বাংলা](docs/readme/bn.md) · [Bahasa Indonesia](docs/readme/id.md) · [Nederlands](docs/readme/nl.md) · [Polski](docs/readme/pl.md)
+
 [دانلود افزونهٔ نصب‌پذیر Bridge 1.0.0](https://github.com/AlirezaRuohi/IdeaPress/releases/download/v1.0.0/ideapress-bridge-1.0.0.zip) · [دانلود سورس 1.0.0](https://github.com/AlirezaRuohi/IdeaPress/releases/download/v1.0.0/ideapress-source-1.0.0.zip)
 
 پلاگین و سرور MCP برای مدیریت وردپرس از داخل **ChatGPT و Codex**.
