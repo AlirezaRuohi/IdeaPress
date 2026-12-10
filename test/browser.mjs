@@ -47,6 +47,18 @@ try{
  await page.goto(url);
  await page.locator('#login').waitFor();
  await capture('01-login');
+ const loginLanguage=page.locator('#login [data-language-picker]');
+ assert.equal(await loginLanguage.locator('option').count(),21);
+ await loginLanguage.selectOption('es');
+ await page.getByRole('heading',{name:'Iniciar sesión en IdeaPress'}).waitFor();
+ assert.equal(await page.locator('html').getAttribute('dir'),'ltr');
+ await page.reload();
+ assert.equal(await page.locator('html').getAttribute('lang'),'es');
+ await loginLanguage.selectOption('ar');
+ await page.getByRole('heading',{name:'تسجيل الدخول إلى IdeaPress'}).waitFor();
+ assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
+ await loginLanguage.selectOption('fa');
+ await page.getByRole('heading',{name:'ورود به IdeaPress'}).waitFor();
  await page.locator('.login-guide').click();
  await page.locator('#public-guide .guide-search').fill('سهمیه');
  assert.ok(await page.locator('#public-guide [data-chapter=usage]').isVisible(),'Guide is readable without signing in');

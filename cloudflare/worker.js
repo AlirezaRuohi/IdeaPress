@@ -140,7 +140,7 @@ export function createWorker({wordpressFactory=createWorkerWordPress}={}){
      else if(/^\/api\/consent\/[^/]+$/.test(path)&&method==='POST')response=json({redirect:await oauth.consent(path.split('/').at(-1),(await body(request)).allow===true)});
      else if(path==='/api/plugin/archive'&&method==='GET'){
       const license=await env.ASSETS.fetch(new Request(origin+'/LICENSE'));if(!license.ok)throw error('Plugin license asset missing',500);
-      response=new Response(pluginArchive(origin,await license.text()),{headers:{'content-type':'application/zip','content-disposition':`attachment; filename="ideapress-chatgpt-codex-${pluginVersion}.zip"`}});
+      response=new Response(pluginArchive(origin,await license.text(),url.searchParams.get('lang')),{headers:{'content-type':'application/zip','content-disposition':`attachment; filename="ideapress-chatgpt-codex-${pluginVersion}.zip"`}});
      }
      else response=json({error:'Not found'},404);
     }

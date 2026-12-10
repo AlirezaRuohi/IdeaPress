@@ -9,8 +9,12 @@
  * Author: IdeaPress
  * License: GPL-2.0-or-later
  * Text Domain: ideapress
+ * Domain Path: /languages
  */
 if (!defined('ABSPATH')) { exit; }
+add_action('init', function () {
+    load_plugin_textdomain('ideapress', false, dirname(plugin_basename(__FILE__)) . '/languages');
+});
 require_once __DIR__ . '/includes/class-ideapress.php';
 IdeaPress_Bridge::boot();
 require_once __DIR__ . '/includes/class-ideapress-connection.php';

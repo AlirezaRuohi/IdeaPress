@@ -50,3 +50,29 @@ test('a failed release card explains the phase and rollback and preserves diagno
  f.deliver({id:call.id,result:{isError:true,structuredContent:{error_code:'SNIPPET_RELEASE_FAILED',release:{deployment_status:'rolled_back',failure_stage:'smoke',error:'Release health check failed.',smoke:{failure_reasons:['target_not_executed'],execution_trace:{wp_footer:false}}}},content:[{type:'text',text:'generic fallback'}]}});await pending;
  assert.match(f.element('notice').textContent,/بررسی سلامت/);assert.match(f.element('notice').textContent,/نسخهٔ قبل برگشت/);assert.match(f.element('notice').textContent,/target_not_executed/);assert.match(f.element('outcome').textContent,/wp_footer/);assert(f.element('approve').disabled);await f.element('approve').onclick();assert.equal(f.messages.filter(m=>m.method==='tools/call').length,1);
 });
+
+test('host locale and a manual language switch only change presentation',async()=>{
+ const f=mount();
+ f.deliver({id:f.messages[0].id,result:{hostContext:{locale:'es-MX'}}});
+ await tick();
+ const data=proposal();
+ data.structuredContent.expires_at=new Date(Date.now()+300000).toISOString();
+ f.deliver({method:'ui/notifications/tool-result',params:data});
+ assert.equal(f.element('decline').textContent,'Rechazar');
+ assert.equal(f.element('backup').checked,false);
+ f.element('backup').checked=true;
+ f.element('card-language').value='ar';
+ f.element('card-language').onchange();
+ assert.equal(f.element('decline').textContent,'رفض');
+ assert.equal(f.element('backup').checked,true);
+ const accepting=f.element('approve').onclick();
+ await tick();
+ const call=f.messages.find(m=>m.method==='tools/call');
+ assert.equal(call.params.arguments.backup_confirmed,true);
+ f.element('card-language').value='en';
+ f.element('card-language').onchange();
+ assert.equal(f.element('approve').disabled,true);
+ f.deliver({id:call.id,result:{structuredContent:{status:'succeeded'}}});
+ await accepting;
+ assert.equal(f.messages.filter(m=>m.method==='tools/call').length,1);
+});

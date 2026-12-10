@@ -58,7 +58,7 @@ export function createApp({config,store,engine,wp,jobs,chat = assistant}) {
   app.get('/api/catalog',async(_req,res)=>res.json(await engine.call('connection_status',{})));
   app.get('/api/uploads/:id',async(req,res)=>res.json(await engine.call('check_upload',{upload_id:req.params.id})));
   app.post('/api/uploads/:id/file',express.raw({type:()=>true,limit:'2mb'}),async(req,res)=>res.json(await engine.upload(req.params.id,req.query.token,{bytes:req.body,mime:req.get('content-type'),name:decodeURIComponent(req.get('x-file-name')||''),alt:decodeURIComponent(req.get('x-alt-text')||'')})));
-  app.get('/api/plugin/archive',(_req,res)=>res.type('application/zip').attachment(`ideapress-chatgpt-codex-${pluginVersion}.zip`).send(Buffer.from(pluginArchive(config.publicUrl))));
+  app.get('/api/plugin/archive',(req,res)=>res.type('application/zip').attachment(`ideapress-chatgpt-codex-${pluginVersion}.zip`).send(Buffer.from(pluginArchive(config.publicUrl,req.query.lang))));
   app.get('/api/sites',(_req,res)=>res.json(store.sites()));
   app.post('/api/sites',async(req,res)=>{
     const input=z.object({name:z.string().min(1).max(200),url:z.string().url(),username:z.string().min(1).max(200),password:z.string().min(8).max(500)}).strict().parse(req.body);

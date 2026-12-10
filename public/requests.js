@@ -1,3 +1,5 @@
+import { copy, language, t } from './language.js';
+
 const labels = {
   upload_chat_image:'ارسال تصویر از چت',
   upload_local_media:'ارسال تصویر از دستگاه',
@@ -21,22 +23,22 @@ const labels = {
   update_core:'به‌روزرسانی وردپرس',
 };
 const statuses = {
-  pending:'منتظر بررسی',
-  executing:'در حال اجرا',
-  succeeded:'انجام شده',
-  failed:'ناموفق',
-  declined:'رد شده',
-  expired:'منقضی شده',
+  pending:copy("منتظر بررسی","Pending"),
+  executing:copy("در حال اجرا","Running"),
+  succeeded:copy("انجام شده","Succeeded"),
+  failed:copy("ناموفق","Failed"),
+  declined:copy("رد شده","Declined"),
+  expired:copy("منقضی شده","Expired"),
 };
 const tabs = [
-  ['pending','منتظر بررسی'],
-  ['executing','در حال اجرا'],
-  ['finished','نتیجه‌ها'],
-  ['all','همه'],
+  ['pending',copy("منتظر بررسی","Pending")],
+  ['executing',copy("در حال اجرا","Running")],
+  ['finished',copy("نتیجه‌ها","Results")],
+  ['all',copy("همه","All")],
 ];
 const pageSize = 12;
 const expiry = 30 * 60 * 1000;
-const formatDate = value => new Date(value).toLocaleString('fa-IR', {dateStyle:'medium',timeStyle:'short'});
+const formatDate = value => new Date(value).toLocaleString(language, {dateStyle:'medium',timeStyle:'short'});
 const effectiveStatus = (op, now) => op.status === 'pending' && op.created <= now-expiry ? 'expired' : op.status;
 const groupOf = status => ['pending','executing'].includes(status) ? status : 'finished';
 export const requestLabel = name => labels[name] || name.replaceAll('_',' ');
@@ -56,8 +58,8 @@ export function renderRequests(main, {ops, sites, esc, fa, state}) {
   const counts = {pending:0,executing:0,finished:0,all:rows.length};
   for (const op of rows) counts[groupOf(op.displayStatus)]++;
   main.innerHTML = `<section class="intro requests-intro">
-      <div><h1>درخواست‌ها</h1><p>تغییرات وردپرس را بررسی کنید و نتیجهٔ اجرا را ببینید.</p></div>
-      <div class="actions"><button class="secondary" data-view="jobs">کارهای گروهی</button><button class="secondary" data-action="refresh-requests">تازه‌سازی</button></div>
+      <div><h1>${t('requests')}</h1><p>${copy('تغییرات وردپرس را بررسی کنید و نتیجهٔ اجرا را ببینید.','Review WordPress proposals and check their results.')}</p></div>
+      <div class="actions"><button class="secondary" data-view="jobs">${t('jobs')}</button><button class="secondary" data-action="refresh-requests">تازه‌سازی</button></div>
     </section>
     <section class="card request-inbox" aria-label="فهرست درخواست‌ها">
       <div class="request-tabs" aria-label="فیلتر وضعیت">${tabs.map(([id,label])=>`<button type="button" data-request-tab="${id}" aria-pressed="${state.tab===id}">${label}<b>${fa(counts[id])}</b></button>`).join('')}</div>
@@ -87,7 +89,7 @@ export function renderRequests(main, {ops, sites, esc, fa, state}) {
         ${op.error?`<p class="request-error"><bdi>${esc(op.error)}</bdi></p>`:''}
       </div>
       <span class="request-status" data-status="${esc(op.displayStatus)}">${esc(statuses[op.displayStatus]||op.displayStatus)}</span>
-      <button class="${op.displayStatus==='pending'?'primary':'secondary'}" data-action="review-op" data-id="${esc(op.id)}">${op.displayStatus==='pending'?'بررسی':'جزئیات'}</button>
+      <button class="${op.displayStatus==='pending'?'primary':'secondary'}" data-action="review-op" data-id="${esc(op.id)}">${op.displayStatus==='pending'?copy("بررسی","Review"):copy("جزئیات","Details")}</button>
     </article>`).join('') || `<div class="request-empty"><h2>${search?'نتیجه‌ای پیدا نشد':'درخواستی در این بخش نیست'}</h2><p>${search?'عبارت جست‌وجو یا سایت را تغییر دهید.':state.tab==='pending'?'پیشنهادهای جدید در اینجا نمایش داده می‌شوند.':'نتیجهٔ درخواست‌ها را در زبانه‌های دیگر ببینید.'}</p></div>`;
     count.textContent = matches.length ? `${fa(start+1)} تا ${fa(Math.min(start+pageSize,matches.length))} از ${fa(matches.length)} · در ۱۰۰ درخواست اخیر` : '۰ درخواست';
     prev.disabled = state.page <= 1;
@@ -143,6 +145,6 @@ export function requestDetails(op, {sites, esc, fa}) {
     <details ${upload?'':'open'}><summary>جزئیات درخواست</summary><pre>${esc(JSON.stringify(op.args,null,2))}</pre>${op.before?`<h3>نسخهٔ فعلی هنگام پیشنهاد</h3><pre>${esc(JSON.stringify(op.before,null,2))}</pre>`:''}</details>
     ${result?`<details><summary>رسید اجرا</summary><pre>${esc(JSON.stringify(result,null,2))}</pre></details>`:''}
     ${status==='pending'?`${op.requires_backup?'<label class="check"><input id="backup-confirm" type="checkbox">تغییر را بررسی کرده‌ام و نسخهٔ پشتیبان تازه دارم.</label>':''}
-      <div class="actions"><button class="primary" data-action="approve-op" data-id="${esc(op.id)}">${native&&op.args.post_id?'ارسال و تنظیم تصویر شاخص':native||upload?'ارسال به رسانهٔ وردپرس':'تأیید و اجرای تغییر'}</button><button class="secondary" data-action="decline-op" data-id="${esc(op.id)}">رد درخواست</button></div>`:''}
+      <div class="actions"><button class="primary" data-action="approve-op" data-id="${esc(op.id)}">${native&&op.args.post_id?copy('ارسال و تنظیم تصویر شاخص','Upload and set featured image'):native||upload?copy('ارسال به رسانهٔ وردپرس','Upload to WordPress Media'):t('approve')}</button><button class="secondary" data-action="decline-op" data-id="${esc(op.id)}">${t('decline')}</button></div>`:''}
   </div>`;
 }

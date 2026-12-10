@@ -5,7 +5,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 
 // Never put credentials in the package. Probe this deployment before exporting.
 const base = (process.env.PUBLIC_URL || '').replace(/\/$/,'');
-const archive = pluginArchive(base); // Refuses localhost and non-HTTPS origins.
+const archive = pluginArchive(base, process.env.IDEAPRESS_LOCALE); // Refuses localhost and non-HTTPS origins.
 if (!process.env.MCP_TOKEN) throw new Error('Load the deployment .env to verify this MCP server before packaging.');
 const client = new Client({name:'ideapress-package-verification',version:pluginVersion});
 try {
