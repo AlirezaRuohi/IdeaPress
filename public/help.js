@@ -1,3 +1,6 @@
+import { copy, language, t } from './language.js';
+import { englishChapters } from './help-en.js';
+
 const chapters = [
   {id:'start', group:'شروع', title:'راه‌اندازی و ارتقا', page:'connect', steps:[
     'در وردپرس، IdeaPress Bridge را از بخش افزونه‌ها نصب کنید. اگر Bridge نسخهٔ ۰.۷.۱ فعال است، برای این نسخه کافی است.',
@@ -80,12 +83,13 @@ function normalized(text) {
 }
 
 export function renderHelp(root,{publicView=false}={}) {
+  const topics = language === 'fa' ? chapters : englishChapters;
   root.innerHTML=`<section class="intro help-intro">
-    <div><h1>راهنمای IdeaPress</h1><p>از اتصال اولین سایت تا تأیید تغییر، ارسال تصویر و نگهداری وردپرس.</p></div>
-    ${publicView?'<a class="secondary" href="#connect">بازگشت به ورود</a>':'<button type="button" class="secondary" data-view="connect">صفحهٔ اتصال</button>'}
+    <div><h1>${t('help')}</h1><p>${copy('از اتصال اولین سایت تا تأیید تغییر، ارسال تصویر و نگهداری وردپرس.','Connect a site, review changes, upload images and maintain WordPress.')}</p></div>
+    ${publicView?`<a class="secondary" href="#connect">${copy('بازگشت به ورود','Back to sign-in')}</a>`:`<button type="button" class="secondary" data-view="connect">${t('connect')}</button>`}
   </section>
   <div class="guide-layout">
-    <div class="card guide-search-box"><label><span>جست‌وجو در راهنما</span><input class="guide-search" type="search" placeholder="اتصال، تصویر، تأیید، سهمیه…" autocomplete="off"></label><p class="guide-count" role="status"></p></div>
+    <div class="card guide-search-box"><label><span>${copy('جست‌وجو در راهنما','Search the guide')}</span><input class="guide-search" type="search" placeholder="${copy('اتصال، تصویر، تأیید، سهمیه…','Connection, image, approval, quota…')}" autocomplete="off"></label><p class="guide-count" role="status"></p></div>
     <nav class="card guide-index" aria-label="موضوعات راهنما"></nav>
     <div class="guide-results"></div>
   </div>`;
@@ -93,10 +97,10 @@ export function renderHelp(root,{publicView=false}={}) {
   const index=root.querySelector('.guide-index');
   const results=root.querySelector('.guide-results');
   const count=root.querySelector('.guide-count');
-  const fa=new Intl.NumberFormat('fa');
+  const fa=new Intl.NumberFormat(language);
   const update=()=>{
     const words=normalized(input.value).split(' ').filter(Boolean);
-    const visible=chapters.filter(c=>{
+    const visible=topics.filter(c=>{
       const match=normalized([c.group,c.title,c.example,...c.steps].join(' '));
       return words.every(term=>match.includes(term));
     });
@@ -105,9 +109,9 @@ export function renderHelp(root,{publicView=false}={}) {
     results.innerHTML=visible.map(c=>`<article class="card guide-chapter" data-chapter="${c.id}" tabindex="-1">
       <p class="guide-category">${c.group}</p><h2>${c.title}</h2><ol>${c.steps.map(step=>`<li>${step}</li>`).join('')}</ol>
       ${c.example?`<blockquote>${c.example}</blockquote>`:''}
-      ${publicView?'':`<button class="secondary" type="button" data-view="${c.page}">باز کردن این بخش ←</button>`}
-    </article>`).join('')||'<div class="card empty"><h2>موضوعی پیدا نشد</h2><p>عبارت کوتاه‌تری وارد کنید.</p></div>';
-    count.textContent=`${fa.format(visible.length)} موضوع`;
+      ${publicView?'':`<button class="secondary" type="button" data-view="${c.page}">${copy('باز کردن این بخش ←','Open this section →')}</button>`}
+    </article>`).join('')||`<div class="card empty"><h2>${copy('موضوعی پیدا نشد','No topics found')}</h2><p>${copy('عبارت کوتاه‌تری وارد کنید.','Try a shorter search.')}</p></div>`;
+    count.textContent=`${fa.format(visible.length)} ${copy('موضوع',visible.length===1?'topic':'topics')}`;
   };
   index.addEventListener('click',event=>{
     const id=event.target.closest('[data-guide]')?.dataset.guide;

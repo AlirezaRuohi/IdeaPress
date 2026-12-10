@@ -1,9 +1,10 @@
 import { zipSync, strToU8 } from 'fflate';
 import { publicIP } from './urls.js';
+import { message, resolveLocale } from '../public/locales.js';
 
 export const pluginVersion = '1.0.0';
 
-export function pluginFiles(publicUrl, license) {
+export function pluginFiles(publicUrl, license, locale) {
   const origin = new URL(publicUrl);
   const hostname = origin.hostname.replace(/^\[|\]$/g, '');
   if (origin.protocol !== 'https:' || origin.pathname !== '/' || origin.search || origin.hash || origin.username || origin.password ||
@@ -12,17 +13,21 @@ export function pluginFiles(publicUrl, license) {
     throw Object.assign(new Error('برای ساخت بسته، PUBLIC_URL را به دامنهٔ عمومی HTTPS سرور MCP تنظیم کنید.'), {status:409});
   }
   const base = origin.origin;
+  const language = resolveLocale(locale) || 'en';
+  const text = key => message(language, key);
+  const shortDescription = 'WordPress · ' + text('connect');
+  const contextLabel = shortDescription.length <= 30 ? shortDescription : 'WordPress · ChatGPT/Codex';
   const manifest = {
     $schema:'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
     name:'ideapress',version:pluginVersion,
-    description:'Manage connected WordPress sites from ChatGPT and Codex through authenticated MCP tools.',
+    description:text('pluginDescription'),
     author:{name:'IdeaPress'},license:'GPL-2.0-or-later',
     extensions:{'com.openai':{interface:{
-      displayName:'IdeaPress',shortDescription:'WordPress in ChatGPT & Codex',
-      longDescription:'Manage WordPress content, Elementor and native code snippets. Owner-configured low-risk actions and human approval cards work through OAuth MCP in compatible chat hosts.',
+      displayName:'IdeaPress',shortDescription:contextLabel,
+      longDescription:text('pluginDescription'),
       developerName:'IdeaPress',category:'Productivity',capabilities:[],
       logo:'./assets/icon.svg',composerIcon:'./assets/icon.svg',brandColor:'#267558',
-      defaultPrompt:['فهرست سایت‌های وردپرسی متصل را نشان بده.','اطلاعات سایت انتخاب‌شده را بررسی کن.','یک پیش‌نویس نوشته برای سایت من پیشنهاد بده.']
+      defaultPrompt:['listPrompt','sitePrompt','draftPrompt'].map(text)
     }}}
   };
   const mcp = {
@@ -52,7 +57,7 @@ Theme changes use a separate draft. Review preview before publishing and keep a 
 Use the host's current language. Do not ask for a WordPress password, an OpenAI API key or a ChatGPT account credential in chat.
 Connection and permission controls: ${base}/#connect
 `;
-  const yaml = `interface:\n  display_name: IdeaPress\n  short_description: WordPress in ChatGPT and Codex\npolicy:\n  products:\n    - CHAT\n    - CODEX\n  allow_implicit_invocation: true\n`;
+  const yaml = `interface:\n  display_name: IdeaPress\n  short_description: ${JSON.stringify(contextLabel)}\npolicy:\n  products:\n    - CHAT\n    - CODEX\n  allow_implicit_invocation: true\n`;
   const icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#267558"/><circle cx="65" cy="33" r="9" fill="white"/><path d="M51 53h24v43H51z" fill="white"/></svg>';
   return {
     'plugin.json':JSON.stringify(manifest,null,2)+'\n',
@@ -64,7 +69,7 @@ Connection and permission controls: ${base}/#connect
   };
 }
 
-export function pluginArchive(publicUrl, license) {
-  const files=pluginFiles(publicUrl, license);
+export function pluginArchive(publicUrl, license, locale) {
+  const files=pluginFiles(publicUrl, license, locale);
   return zipSync(Object.fromEntries(Object.entries(files).map(([name,content])=>[`ideapress/${name}`,strToU8(content)])),{level:6});
 }
