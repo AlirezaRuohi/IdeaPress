@@ -48,7 +48,8 @@ final class IdeaPress_Connection {
         $host=strtolower(trim($p['host']??'','[]'));$ip=filter_var($host,FILTER_VALIDATE_IP);
         $private=$ip?!filter_var($host,FILTER_VALIDATE_IP,FILTER_FLAG_NO_PRIV_RANGE|FILTER_FLAG_NO_RES_RANGE):preg_match('/^[0-9.]+$/',$host);
         if(strpos($host,':')!==false&&!preg_match('/^[23][a-f0-9]{3}:/i',$host))$private=true;
-        if(!$p||($p['scheme']??'')!=='https'||array_intersect(array_keys($p),array('user','pass','query','fragment'))||isset($p['port'])&&$p['port']!==443||isset($p['path'])&&!in_array($p['path'],array('','/'),true)||$private||preg_match('/(^|\.)(localhost|local|internal|test|invalid)$/i',$host)||!wp_http_validate_url($value))throw new RuntimeException('Use a public HTTPS IdeaPress server origin; private addresses and redirects are not allowed.');
+        $path=$p['path']??'';$valid_path=in_array($path,array('','/'),true)||preg_match('~^/w/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/?$~iD',$path);
+        if(!$p||($p['scheme']??'')!=='https'||array_intersect(array_keys($p),array('user','pass','query','fragment'))||isset($p['port'])&&$p['port']!==443||!$valid_path||$private||preg_match('/(^|\.)(localhost|local|internal|test|invalid)$/i',$host)||!wp_http_validate_url($value))throw new RuntimeException('Use a public HTTPS IdeaPress server origin; private addresses and redirects are not allowed.');
         return untrailingslashit($value);
     }
     public static function binding($input){

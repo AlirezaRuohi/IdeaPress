@@ -28,6 +28,8 @@ $authenticated=wp_authenticate_application_password(null,$wire['username'],$wire
 connect_check(connect_rest('GET','/ideapress/v1/connection/self')->get_data()['credential_uuid']===$wire['credential_uuid'],'Authenticated identity proves the exact credential/intent binding');
 $again=IdeaPress_Connection::authorize($a,$nonce);connect_check(!empty($again['already_attempted'])&&count(WP_Application_Passwords::get_user_application_passwords(1))===$before+1,'Consent replay does not mint or transmit another credential');
 $modified=$a;$modified['access']='read';connect_check(is_wp_error(IdeaPress_Connection::authorize($modified,$nonce)),'Changing approved access invalidates the nonce');
+$workspace_server = 'https://1.1.1.1/w/12345678-1234-4234-8234-123456789abc';
+connect_check(IdeaPress_Connection::server_url($workspace_server.'/') === $workspace_server, 'Bridge accepts the canonical hosted workspace URL');
 foreach(array('http://example.com','https://127.0.0.1','https://user:secret@example.com','https://example.com/path') as $bad){$rejected=false;try{IdeaPress_Connection::server_url($bad);}catch(Throwable $e){$rejected=true;}connect_check($rejected,'Server callback rejects insecure/private/credential/path destinations');}
 $read=$a;$read['connection_id']=wp_generate_uuid4();$read['access']='read';
 connect_check(is_wp_error(IdeaPress_Connection::authorize($read,wp_create_nonce(IdeaPress_Connection::nonce_action($read))))&&count(WP_Application_Passwords::get_user_application_passwords(1))===$before+1,'Another intent cannot silently issue a duplicate credential for the same server');

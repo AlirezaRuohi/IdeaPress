@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IdeaPress</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/saas.css">
+  <script type="module" src="/saas.js"></script>
+</head>
+<body class="saas">
+<header class="saas-header">
+  <a class="brand" href="/"><span class="logo" aria-hidden="true">i</span><strong>IdeaPress</strong></a>
+  <div id="header-actions" class="saas-actions"></div>
+</header>
+<main id="saas-main" class="saas-main" aria-busy="true">
+  <p id="saas-loading" role="status">در حال بارگیری…</p>
+</main>
+<div id="saas-notice" class="saas-notice" role="status" hidden></div>
+<template id="signup">
+  <section class="saas-auth">
+    <div class="saas-intro">
+      <h1>وردپرس خودت را از داخل چت مدیریت کن</h1>
+      <p>یک حساب بساز، سایت وردپرسی‌ات را متصل کن و از ابزارهای IdeaPress در ChatGPT یا Codex استفاده کن.</p>
+    </div>
+    <div class="saas-card">
+      <div class="saas-tabs" role="group" aria-label="ورود یا ثبت‌نام">
+        <button type="button" class="secondary" id="show-register">ثبت‌نام</button>
+        <button type="button" class="secondary" id="show-login">ورود</button>
+      </div>
+      <h2 id="auth-heading">ساخت حساب</h2>
+      <form id="owner-auth">
+        <label id="auth-name">نام<input name="name" required maxlength="80" autocomplete="name"></label>
+        <label>ایمیل<input name="email" type="email" required maxlength="254" autocomplete="email" dir="ltr"></label>
+        <label>رمز عبور<input name="password" type="password" required minlength="12" maxlength="200" autocomplete="new-password" dir="ltr"></label>
+        <p id="password-help" class="muted">حداقل ۱۲ کاراکتر</p>
+        <button type="submit" class="primary" id="auth-submit">ساخت حساب</button>
+        <p class="saas-error" role="alert"></p>
+      </form>
+    </div>
+  </section>
+</template>
+<template id="account-view">
+  <section class="saas-title"><div><h1>حساب کاربری</h1><p id="account-email" dir="ltr"></p></div>
+    <a id="workspace-link" class="primary" href="/">ورود به فضای کاری</a>
+  </section>
+  <section class="saas-card">
+    <h2>دامنه‌های وردپرس</h2>
+    <p class="muted">دامنهٔ سایتت را ثبت کن. بعد از تأیید دامنه، از فضای کاری اتصال وردپرس را انجام بده.</p>
+    <form id="request-domain" class="saas-inline">
+      <label>نام دامنه<input name="host" required maxlength="253" placeholder="example.com" dir="ltr" autocapitalize="none"></label>
+      <button class="primary">درخواست بررسی</button>
+      <p class="saas-error" role="alert"></p>
+    </form>
+    <div id="account-domains"></div>
+  </section>
+</template>
+<template id="admin-signin">
+  <section class="saas-card saas-admin-signin">
+    <h1>ورود به مدیریت IdeaPress</h1>
+    <form id="admin-auth">
+      <label>رمز مدیریت<input name="password" type="password" required maxlength="200" autocomplete="current-password" dir="ltr"></label>
+      <button class="primary">ورود</button>
+      <p class="saas-error" role="alert"></p>
+    </form>
+  </section>
+</template>
+<template id="admin-view">
+  <section class="saas-title"><div><h1>کاربران IdeaPress</h1><p>حساب‌ها و دامنه‌های وردپرسی را مدیریت کن.</p></div></section>
+  <section id="admin-stats" class="saas-stats" aria-label="آمار کاربران"></section>
+  <div class="saas-admin-grid">
+    <section class="saas-card">
+      <h2>حساب‌ها</h2>
+      <form id="admin-filter" class="saas-inline">
+        <label>جست‌وجوی نام یا ایمیل<input name="q" type="search" maxlength="100"></label>
+        <label>وضعیت<select name="status"><option value="">همه</option><option value="active">فعال</option><option value="suspended">تعلیق‌شده</option></select></label>
+        <button class="secondary">اعمال فیلتر</button>
+        <p class="saas-error" role="alert"></p>
+      </form>
+      <div id="admin-users"></div>
+      <div class="saas-pager"><button type="button" class="secondary" id="users-prev">قبلی</button><p id="users-page" role="status"></p><button type="button" class="secondary" id="users-next">بعدی</button></div>
+    </section>
+    <section class="saas-card" id="review-panel">
+      <h2>دامنه‌های منتظر بررسی</h2>
+      <div id="pending-domains"></div>
+      <div class="saas-pager"><button type="button" class="secondary" id="domains-prev">قبلی</button><button type="button" class="secondary" id="domains-next">بعدی</button></div>
+    </section>
+  </div>
+  <dialog id="user-profile" aria-labelledby="profile-name">
+    <div class="saas-title"><div><h2 id="profile-name"></h2><p id="profile-email" dir="ltr"></p></div><button class="secondary" id="close-profile">بستن</button></div>
+    <div id="profile-details"></div>
+    <h3>دامنه‌های این حساب</h3>
+    <div id="profile-domains"></div>
+    <form id="admin-domain" class="saas-inline">
+      <label>دامنهٔ مجاز<input name="host" required maxlength="253" placeholder="example.com" dir="ltr"></label>
+      <button class="secondary">افزودن دامنه</button>
+      <p class="saas-error" role="alert"></p>
+    </form>
+    <h3>سوابق مدیریت</h3>
+    <div id="profile-events"></div>
+  </dialog>
+</template>
+</body>
+</html>

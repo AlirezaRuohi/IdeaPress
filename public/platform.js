@@ -1,3 +1,4 @@
+import { apiPath } from './workspace.js';
 import {syncChoices} from './selects.js';
 let targets=[];
 const labels={requests:'درخواست‌های پذیرفته‌شده',d1_reads:'ردیف خواندن D1 — رزروشده',d1_writes:'ردیف نوشتن D1 — رزروشده',browser_ms:'زمان مرورگر — میلی‌ثانیه',queue_ops:'عملیات صف — رزروشده'};
@@ -71,7 +72,7 @@ export async function renderPlatform(view,c){const {api,esc,fa,intro,selected,si
     progress.hidden=false;
     form.dataset.uploadState='transferring';
     try{
-     const response=await fetch('/api/uploads/'+encodeURIComponent(id)+'/file?token='+encodeURIComponent(u.searchParams.get('token')||''),{
+     const response=await fetch(apiPath('/uploads/'+encodeURIComponent(id)+'/file?token='+encodeURIComponent(u.searchParams.get('token')||'')),{
       method:'POST',
       headers:{'content-type':file.type,'x-file-name':encodeURIComponent(file.name),'x-alt-text':encodeURIComponent(document.querySelector('#upload-alt').value)},
       body:file,

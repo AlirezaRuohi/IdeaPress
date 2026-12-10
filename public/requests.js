@@ -1,3 +1,4 @@
+import { apiPath } from './workspace.js';
 import { copy, language, t } from './language.js';
 
 const labels = {
@@ -138,7 +139,7 @@ export function requestDetails(op, {sites, esc, fa}) {
     <div class="row"><strong>${esc(site)}</strong><span class="request-status" data-status="${esc(status)}">${esc(statuses[status]||status)}</span></div>
     <p class="muted">${formatDate(op.created)} ${op.duration_ms!=null?' · '+fa(Math.round(op.duration_ms))+' میلی‌ثانیه':''}</p>
     ${upload?`<div class="media-summary"><bdi>${esc(op.args.name)}</bdi><span>${fa(Math.ceil(op.args.bytes/1024))} کیلوبایت</span>${op.args.alt_text?`<p>متن جایگزین ${esc(op.args.alt_text)}</p>`:''}</div>`:''}
-    ${native&&status==='pending'?`<div class="media-summary"><img class="media-preview" src="/api/media-preview/${esc(op.id)}" alt="پیش‌نمایش فایل"><p><bdi>${esc(op.args.filename)}</bdi> · ${fa(Math.ceil(op.args.size_bytes/1024))} کیلوبایت${op.args.post_id?` · تصویر شاخص مقالهٔ ${fa(op.args.post_id)}`:''}</p></div>`:''}
+    ${native&&status==='pending'?`<div class="media-summary"><img class="media-preview" src="${esc(apiPath('/media-preview/'+encodeURIComponent(op.id)))}" alt="پیش‌نمایش فایل"><p><bdi>${esc(op.args.filename)}</bdi> · ${fa(Math.ceil(op.args.size_bytes/1024))} کیلوبایت${op.args.post_id?` · تصویر شاخص مقالهٔ ${fa(op.args.post_id)}`:''}</p></div>`:''}
     ${mediaLink}
     ${result?.message?`<p class="request-error"><bdi>${esc(result.message)}</bdi></p>`:''}
     ${op.review?.diff?.changed?`<details><summary>خلاصهٔ تغییر</summary><pre>${esc(op.review.diff.lines.join('\n'))}</pre></details>`:''}

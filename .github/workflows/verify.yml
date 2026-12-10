@@ -17,6 +17,8 @@ jobs:
       - run: npm test
       - run: npm run cf:test
       - run: npm run cf:build
+      - run: npm run cf:saas:build
+      - run: npm run cf:saas:test
   browser:
     runs-on: ubuntu-latest
     steps:
@@ -29,6 +31,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
       - run: npm run test:approval:browser
+      - run: npm run cf:saas:test -- --browser
       - run: npm run test:staging:fixture
   wordpress:
     runs-on: ubuntu-latest

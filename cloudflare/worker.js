@@ -16,12 +16,12 @@ import {readUpload} from '../server/uploads.js';
 
 const json=(value,status=200,headers={})=>Response.json(value,{status,headers});
 const error=(message,status)=>Object.assign(new Error(message),{status});
-function configuration(env,request){
- const origin=(env.PUBLIC_URL||new URL(request.url).origin).replace(/\/$/,'');const u=new URL(origin);
- if(u.pathname!=='/'||u.search||u.hash||u.username||u.password||!(u.protocol==='https:'||(u.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(u.hostname))))throw error('Invalid PUBLIC_URL',503);
- if(!env.ADMIN_PASSWORD||env.ADMIN_PASSWORD.length<16||!/^([a-f0-9]{64})$/i.test(env.ENCRYPTION_KEY||''))throw error('Configure ADMIN_PASSWORD and ENCRYPTION_KEY as Worker secrets.',503);
+function configuration(env,request,workspace){
+ const origin=(workspace?.base||env.PUBLIC_URL||new URL(request.url).origin).replace(/\/$/,'');const u=new URL(origin);
+ if((!workspace&&u.pathname!=='/')||u.search||u.hash||u.username||u.password||!(u.protocol==='https:'||(u.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(u.hostname))))throw error('Invalid PUBLIC_URL',503);
+ if((!workspace&&(!env.ADMIN_PASSWORD||env.ADMIN_PASSWORD.length<16))||!/^([a-f0-9]{64})$/i.test(env.ENCRYPTION_KEY||''))throw error('Configure ADMIN_PASSWORD and ENCRYPTION_KEY as Worker secrets.',503);
  if(!env.DB)throw error('Bind the D1 database as DB and apply migrations.',503);
- return {origin,allowedHosts:(env.WP_ALLOWED_HOSTS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean)};
+ return {origin,httpOrigin:u.origin,allowedHosts:(env.WP_ALLOWED_HOSTS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean)};
 }
 const cookie=request=>(request.headers.get('cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('ideapress_session='))?.slice(18);
 const cookieHeader=(value,origin,age=28800)=>`ideapress_session=${value}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}${origin.startsWith('https:')?'; Secure':''}`;
@@ -46,11 +46,11 @@ export function createWorker({wordpressFactory=createWorkerWordPress}={}){
   runtime={store,wp,oauth,quota,engine,jobs:createJobRunner({store,engine,quota,queue:env.JOBS}),origin:config.origin,key:env.ENCRYPTION_KEY,hosts:env.WP_ALLOWED_HOSTS||''};engine.attachJobs(runtime.jobs);runtimes.set(env.DB,runtime);
  }return runtime;}
  return {
- async fetch(request,env,ctx){
+ async fetch(request,env,ctx,workspace){
   const url=new URL(request.url),path=url.pathname,method=request.method,isOAuth=['/register','/token','/revoke'].includes(path)||path.startsWith('/.well-known/');let origin=url.origin;
   try{
-   const config=configuration(env,request);origin=config.origin;
-   if(url.origin!==origin)throw error('Invalid request origin/host',400);
+   const config=configuration(env,request,workspace);origin=config.origin;
+   if(url.origin!==config.httpOrigin)throw error('Invalid request origin/host',400);
    const runtime=getRuntime(env,config),{store,wp,oauth,quota,jobs}=runtime,tools=()=>runtime.engine;
    let response;
    const ip=request.headers.get('cf-connecting-ip')||'local';
@@ -69,10 +69,10 @@ export function createWorker({wordpressFactory=createWorkerWordPress}={}){
    else if(path==='/token'&&method==='POST')response=json(await oauth.exchange(await body(request,'form')));
    else if(path==='/revoke'&&method==='POST'){await oauth.revoke(await body(request,'form'));response=json({});}
    else if(path==='/mcp'){
-    if(request.headers.get('origin')&&request.headers.get('origin')!==origin)throw error('Invalid MCP origin',403);
+    if(request.headers.get('origin')&&request.headers.get('origin')!==config.httpOrigin)throw error('Invalid MCP origin',403);
     const auth=request.headers.get('authorization')||'',raw=auth.startsWith('Bearer ')?auth.slice(7):'';
     let actor='mcp/static-token';try{if(!raw)throw new Error();if(!env.MCP_TOKEN||!equal(raw,env.MCP_TOKEN))actor='mcp/'+await oauth.verify(raw);}
-    catch{return decorate(json({error:'Authentication required'},401,{'www-authenticate':`Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"`}),origin,false);}
+    catch{return decorate(json({error:'Authentication required'},401,{'www-authenticate':`Bearer resource_metadata="${config.httpOrigin}/.well-known/oauth-protected-resource${workspace?.path||''}/mcp"`}),origin,false);}
     if(method!=='POST')response=new Response(null,{status:405,headers:{allow:'POST'}});
     else{
      if(Number(request.headers.get('content-length'))>1024*1024)throw error('Request body too large',413);
@@ -89,19 +89,19 @@ export function createWorker({wordpressFactory=createWorkerWordPress}={}){
     response=json(await tools().siteConnections[{'/connect/verify':'verifyBinding','/connect/cancel':'cancelBinding','/connect/complete':'complete'}[path]](await body(request)));
    }
    else if(/^\/api\/media-preview\/[0-9a-f-]+$/i.test(path)&&method==='GET'){
-    const {bytes,mime}=await tools().mediaPreview(path.split('/').at(-1),url.searchParams.get('preview'),await store.validSession(cookie(request)));
+    const {bytes,mime}=await tools().mediaPreview(path.split('/').at(-1),url.searchParams.get('preview'),(workspace ? workspace.owner : await store.validSession(cookie(request))));
     response=new Response(bytes,{headers:{'content-type':mime}});
    }
    else if(path.startsWith('/api/')){
-    if(!['GET','HEAD','OPTIONS'].includes(method)&&request.headers.get('origin')!==origin)throw error('Invalid request origin',403);
-    if(path==='/api/login'&&method==='POST'){
+    if(!['GET','HEAD','OPTIONS'].includes(method)&&request.headers.get('origin')!==config.httpOrigin)throw error('Invalid request origin',403);
+    if(!workspace&&path==='/api/login'&&method==='POST'){
      if(!await store.rate('login:'+ip,10,900000))throw error('Too many login attempts',429);
      const a=z.object({password:z.string()}).parse(await body(request));if(!equal(a.password,env.ADMIN_PASSWORD))throw error('رمز ورود نادرست است.',401);
      response=json({ok:true},200,{'set-cookie':cookieHeader(await store.session(),origin)});
     }else{
-     const raw=cookie(request);if(!await store.validSession(raw))throw error('لطفاً وارد شوید.',401);
-     if(path==='/api/session'&&method==='GET')response=json({ok:true,ai:false,mcp_url:origin+'/mcp',plugin_export_ready:origin.startsWith('https:')});
-     else if(path==='/api/logout'&&method==='POST'){await store.logout(raw);response=json({ok:true},200,{'set-cookie':cookieHeader('',origin,0)});}
+     const raw=cookie(request);if(!(workspace ? workspace.owner : await store.validSession(raw)))throw error('لطفاً وارد شوید.',401);
+     if(path==='/api/session'&&method==='GET')response=json({ok:true,ai:false,mcp_url:origin+'/mcp',plugin_export_ready:origin.startsWith('https:'),...(workspace?{managed:true}:{})});
+     else if(!workspace&&path==='/api/logout'&&method==='POST'){await store.logout(raw);response=json({ok:true},200,{'set-cookie':cookieHeader('',origin,0)});}
      else if(path==='/api/connections'&&method==='POST')response=json(await tools().siteConnections.start(await body(request)));
      else if(path==='/api/connection-metrics'&&method==='GET')response=json(await tools().siteConnections.metrics());
      else if(/^\/api\/connections\/[^/]+$/.test(path)&&method==='GET')response=json(await tools().siteConnections.status(path.split('/').at(-1)));
@@ -139,7 +139,7 @@ export function createWorker({wordpressFactory=createWorkerWordPress}={}){
      else if(/^\/api\/consent\/[^/]+$/.test(path)&&method==='GET'){const p=await oauth.pending(path.split('/').at(-1)),c=await oauth.getClient(p.client);response=json({name:c?.client_name||'MCP client',redirect:p.redirect,scope:'خواندن سایت‌ها و پیشنهاد تغییرات؛ اجرا به تأیید جداگانه نیاز دارد.'});}
      else if(/^\/api\/consent\/[^/]+$/.test(path)&&method==='POST')response=json({redirect:await oauth.consent(path.split('/').at(-1),(await body(request)).allow===true)});
      else if(path==='/api/plugin/archive'&&method==='GET'){
-      const license=await env.ASSETS.fetch(new Request(origin+'/LICENSE'));if(!license.ok)throw error('Plugin license asset missing',500);
+      const license=await env.ASSETS.fetch(new Request(config.httpOrigin+'/LICENSE'));if(!license.ok)throw error('Plugin license asset missing',500);
       response=new Response(pluginArchive(origin,await license.text(),url.searchParams.get('lang')),{headers:{'content-type':'application/zip','content-disposition':`attachment; filename="ideapress-chatgpt-codex-${pluginVersion}.zip"`}});
      }
      else response=json({error:'Not found'},404);
@@ -151,7 +151,7 @@ export function createWorker({wordpressFactory=createWorkerWordPress}={}){
   }catch(e){const status=e instanceof z.ZodError?400:(e.status>=400&&e.status<600?e.status:500);return decorate(json(e instanceof OAuthError?{error:e.code,error_description:e.message}:{error:e instanceof z.ZodError?'ورودی نامعتبر است.':(path.startsWith('/connect/')?'Connection request rejected; inspect the owner connection status.':String(e.message||'Request failed')).replace(/Basic\s+[a-zA-Z0-9+/=]+/g,'[redacted]').slice(0,500)},status),origin,isOAuth);}
  },
  async scheduled(_event,env,ctx){ctx.waitUntil(createD1Store(env.DB,env.ENCRYPTION_KEY).cleanup());},
- async queue(batch,env){const config=configuration(env,new Request(env.PUBLIC_URL||'https://ideapress.invalid'));const {jobs}=getRuntime(env,config);for(const message of batch.messages){try{const id=z.string().uuid().parse(message.body?.job_id);await jobs.step(id);}finally{message.ack();}}}
+ async queue(batch,env,workspace){const config=configuration(env,new Request(workspace?.base||env.PUBLIC_URL||'https://ideapress.invalid'),workspace);const {jobs}=getRuntime(env,config);for(const message of batch.messages){try{const id=z.string().uuid().parse(message.body?.job_id);await jobs.step(id);}finally{message.ack();}}}
  };
 }
 export default createWorker();

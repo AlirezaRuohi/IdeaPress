@@ -1,3 +1,4 @@
+import { apiPath, workspacePath, workspaceUrl, siteStorageKey } from './workspace.js';
 import { copy, language, setupLanguage, t } from './language.js';
 import {startChoices, syncChoices} from './selects.js';
 import {renderHelp} from './help.js';
@@ -5,14 +6,14 @@ import {renderRequests, requestDetails, requestLabel} from './requests.js';
 import {connectionWizard} from './connections.js';
 import {renderPlatform,platformAction} from './platform.js';
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let sites=[],selected=localStorage.getItem('ideapress_site')||'',view='connect',ops=[],session={},page=1,consent=new URL(location.href).searchParams.get('consent');
+let sites=[],selected=localStorage.getItem(siteStorageKey)||'',view='connect',ops=[],session={},page=1,consent=new URL(location.href).searchParams.get('consent');
 let conversationId='',chatBusy=false;
 const requestsState={tab:'pending',query:'',site:'all',page:1};
-const chatKey=()=> 'ideapress_chat_'+(selected||'general');
+const chatKey=()=> 'ideapress_chat_'+(selected||'general')+workspacePath;
 const titles={help:'راهنمای IdeaPress',permissions:'روش تأیید تغییرات',snippets:'کدهای اختصاصی',updates:'به‌روزرسانی‌ها',jobs:'صف کارها',uploads:'ارسال تصویر',quota:'سهمیه و اتصال‌ها',settings:'تنظیمات سایت',assistant:'دستیار',sites:'سایت‌های من',content:'محتوا',theme:'قالب و پیش‌نمایش',approvals:'درخواست‌ها',skills:'راهنمای دستیار',audit:'تاریخچه',connect:'اتصال ChatGPT و Codex'};
 const fa=n=>Number(n).toLocaleString(language);
 async function api(path,body,method=body===undefined?'GET':'POST'){
- const r=await fetch('/api'+path,{method,headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});let data;try{data=await r.json();}catch{throw Error('پاسخ سرور قابل خواندن نیست.');}if(!r.ok){if(r.status===401){$('#workspace').hidden=true;showPublic();}const error=Error(data.error||'درخواست انجام نشد.');error.status=r.status;error.conversation_id=data.conversation_id;throw error;}return data;
+ const r=await fetch(apiPath(path),{method,headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});let data;try{data=await r.json();}catch{throw Error('پاسخ سرور قابل خواندن نیست.');}if(!r.ok){if(r.status===401){$('#workspace').hidden=true;if(workspacePath){const signin=new URL('/signin',location.origin);signin.searchParams.set('next',location.pathname+location.search+location.hash);location.replace(signin);}else showPublic();}const error=Error(data.error||'درخواست انجام نشد.');error.status=r.status;error.conversation_id=data.conversation_id;throw error;}return data;
 }
 const tool=(name,args={})=>{if(name!=='list_sites'&&!selected)throw Error('ابتدا یک سایت را انتخاب کنید.');return api('/tools/'+name,{...(selected?{site_id:selected}:{}),...args});};
 function notify(text){$('#toast').textContent=text;$('#toast').hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>$('#toast').hidden=true,6000);}
@@ -29,7 +30,7 @@ function intro(_category,title,subtitle,action=''){
 }
 function empty(title,description,button=''){return `<div class="card empty"><div class="welcome-symbol">◇</div><h2>${title}</h2><p>${description}</p>${button}</div>`;}
 async function refresh(){[sites,ops]=await Promise.all([api('/sites'),api('/requests')]);if(!sites.some(s=>s.id===selected))selected=sites[0]?.id||'';$('#site-select').innerHTML='<option value="">'+esc(t('chooseSite'))+'</option>'+sites.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');$('#site-select').value=selected;syncChoices($('#site-select'));$('#pending-count').textContent=fa(ops.filter(o=>o.status==='pending'&&o.created>Date.now()-1800000).length);}
-async function enter(){session=await api('/session');$('#login').hidden=true;$('#public-help').hidden=true;$('#workspace').hidden=false;await refresh();if(consent){await showConsent();}await render();const query=new URL(location.href).searchParams;const siteUrl=query.get('connect_site'),connectionId=query.get('connection');if(siteUrl||connectionId){await connectionWizard({api,esc,modal,refresh,notify,siteUrl:siteUrl||'',connectionId:connectionId||''});history.replaceState(null,'',location.pathname+'#sites');}}
+async function enter(){session=await api('/session');$('#login').hidden=true;$('#public-help').hidden=true;$('#workspace').hidden=false;await refresh();if(consent){await showConsent();}await render();const query=new URL(location.href).searchParams;const siteUrl=query.get('connect_site'),connectionId=query.get('connection');if(siteUrl||connectionId){await connectionWizard({api,esc,modal,refresh,notify,siteUrl:siteUrl||'',connectionId:connectionId||''});history.replaceState(null,'',workspaceUrl('/#sites'));}}
 async function showConsent(){const data=await api('/consent/'+encodeURIComponent(consent));modal('اجازهٔ اتصال دستیار',`<p>برنامهٔ <strong>${esc(data.name)}</strong> درخواست اتصال دارد.</p><p>${esc(data.scope)}</p><p class="muted">نشانی بازگشت</p><pre>${esc(data.redirect)}</pre><div class="banner">این اتصال به همهٔ سایت‌های این فضای شخصی دسترسی خواندن می‌دهد. دسترسی تازه ابتدا فقط خواندن و پیشنهاد است. مالک می‌تواند بعداً برای هر سایت و اتصال، کارهای ساده و تأیید داخل چت را فعال کند.</div><div class="actions"><button class="primary" data-action="consent-allow">اجازهٔ اتصال</button><button class="secondary" data-action="consent-deny">رد درخواست</button></div>`);}
 async function render(){
  view=titles[location.hash.slice(1)]?location.hash.slice(1):view;$('#page-name').textContent=t(({approvals:'requests',uploads:'upload',skills:'help',audit:'history',assistant:'help'})[view]||view)??titles[view];document.querySelectorAll('.nav').forEach(x=>{const active=x.dataset.view===view;x.classList.toggle('active',active);if(active)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current');});
@@ -74,7 +75,7 @@ async function render(){
    <section class="card"><span class="surface-icon" aria-hidden="true">⌘</span><h2>ChatGPT</h2><p>${copy("در بخش افزونه‌ها یک اتصال MCP سفارشی اضافه کنید و نشانی بالا را وارد کنید.","Add a custom MCP app and enter the URL above.")}</p><button class="secondary" data-view="help">${copy("مراحل اتصال در چت","ChatGPT setup")}</button></section>
    <section class="card"><span class="surface-icon" aria-hidden="true">›_</span><h2>Codex</h2><p>${copy("برای اتصال از خط فرمان، این دو دستور را اجرا کنید.","Run these two commands to connect from the CLI.")}</p><pre>${esc('codex mcp add ideapress --url '+session.mcp_url+'\ncodex mcp login ideapress --oauth-client-registration dcr')}</pre></section>
  </div>
- <section id="connected-clients" class="card"><div class="row"><h2>${copy("برنامه‌های متصل","Connected apps")}</h2>${session.plugin_export_ready?`<a class="secondary" href="/api/plugin/archive?lang=${language}">${copy("دانلود بستهٔ کلاینت","Download client package")}</a>`:''}</div><div class="client-list" aria-busy="true"><span class="loading-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="muted">${copy("در حال دریافت اتصال‌ها","Loading connections")}</span></div></section>`;
+ <section id="connected-clients" class="card"><div class="row"><h2>${copy("برنامه‌های متصل","Connected apps")}</h2>${session.plugin_export_ready?`<a class="secondary" href="${apiPath('/plugin/archive?lang='+language)}">${copy("دانلود بستهٔ کلاینت","Download client package")}</a>`:''}</div><div class="client-list" aria-busy="true"><span class="loading-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="muted">${copy("در حال دریافت اتصال‌ها","Loading connections")}</span></div></section>`;
  const clientList=main.querySelector('.client-list');
  const clients=await api('/clients');
  if(!clientList.isConnected)return;
@@ -180,7 +181,7 @@ async function action(a,b){
  if(a==='consent-allow'||a==='consent-deny'){const result=await api('/consent/'+encodeURIComponent(consent),{allow:a==='consent-allow'});location.assign(result.redirect);}
 }
 $('#login-form').addEventListener('submit',e=>{e.preventDefault();execute(async()=>{try{await api('/login',{password:$('#password').value});$('#password').value='';$('#login-error').textContent='';await enter();}catch(e){$('#login-error').textContent=e.message;}},e.submitter);});
-$('#site-select').addEventListener('change',e=>{selected=e.target.value;localStorage.setItem('ideapress_site',selected);page=1;execute(render);});
+$('#site-select').addEventListener('change',e=>{selected=e.target.value;localStorage.setItem(siteStorageKey,selected);page=1;execute(render);});
 function showPublic(){
  const help=location.hash==='#help';
  $('#login').hidden=help;
@@ -197,7 +198,15 @@ function setNav(open, restoreFocus=false){
 $('#nav-toggle').addEventListener('click',()=>setNav($('#nav-toggle').getAttribute('aria-expanded')!=='true'));
 $('#nav-backdrop').addEventListener('click',()=>setNav(false,true));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#workspace').classList.contains('nav-open'))setNav(false,true);});
-$('#logout').addEventListener('click',()=>execute(async()=>{await api('/logout',{});location.reload();}));
+$('#logout').addEventListener('click',()=>execute(async()=>{
+ if(workspacePath){
+  const result=await fetch('/account/logout',{method:'POST'});
+  if(!result.ok)throw Error(copy('خروج انجام نشد.','Sign out failed.'));
+  location.assign('/signin');
+ }else{
+  await api('/logout',{});location.reload();
+ }
+}));
 $('#refresh').addEventListener('click',e=>execute(async()=>{await refresh();await render();},e.currentTarget));
 $('#close-modal').addEventListener('click',()=>$('#modal').close());
 window.addEventListener('hashchange',()=>execute(async()=>{
@@ -208,5 +217,9 @@ window.addEventListener('hashchange',()=>execute(async()=>{
 setupLanguage();
 $('#login-intro').textContent=copy('سایت‌های وردپرسی و درخواست‌های چت را از اینجا مدیریت کنید.','Manage WordPress sites and chat requests here.');
 startChoices();
-showPublic();
+if(workspacePath){
+ $('#login').hidden=true;
+ $('#workspace-account').hidden=false;
+ $('#workspace-account').textContent=copy('حساب کاربری و دامنه‌ها','Account and domains');
+}else showPublic();
 enter().catch(()=>{});

@@ -15,3 +15,6 @@ test-results/
 playwright-report/
 staging.json
 public/ideapress-bridge.zip
+
+/cloudflare/wrangler.saas.jsonc
+/cloudflare/.secrets.saas.json
