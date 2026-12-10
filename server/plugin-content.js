@@ -7,12 +7,12 @@ export const pluginVersion = '1.0.0';
 export function pluginFiles(publicUrl, license, locale) {
   const origin = new URL(publicUrl);
   const hostname = origin.hostname.replace(/^\[|\]$/g, '');
-  if (origin.protocol !== 'https:' || origin.pathname !== '/' || origin.search || origin.hash || origin.username || origin.password ||
+  if (origin.protocol !== 'https:' || (origin.pathname !== '/' && !/^\/w\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\/?$/i.test(origin.pathname)) || origin.search || origin.hash || origin.username || origin.password ||
       !hostname.includes('.') || /(^|\.)(localhost|local|test|invalid|internal)$/i.test(hostname) ||
       (/^[\d.:]+$/.test(hostname) && !publicIP(hostname))) {
     throw Object.assign(new Error('برای ساخت بسته، PUBLIC_URL را به دامنهٔ عمومی HTTPS سرور MCP تنظیم کنید.'), {status:409});
   }
-  const base = origin.origin;
+  const base = origin.origin + origin.pathname.replace(/\/$/, '');
   const language = resolveLocale(locale) || 'en';
   const text = key => message(language, key);
   const shortDescription = 'WordPress · ' + text('connect');

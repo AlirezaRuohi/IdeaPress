@@ -29,6 +29,10 @@
 
 [تنظیم زبان پنل، کارت تأیید و افزونهٔ وردپرس](docs/LOCALIZATION.md)
 
+## نسخهٔ SaaS
+
+IdeaPress حالت SaaS جداگانه‌ای برای ثبت‌نام، فضاهای کاریِ مستقل و مدیریت کاربران و دامنه‌ها دارد. [راهنمای SaaS روی Cloudflare](docs/SAAS.fa.md)
+
 ## اجرا روی Cloudflare
 
 نسخهٔ 1.0.0 شامل Worker، ذخیره‌سازی پایدار D1، OAuth، migrationها و تنظیمات Wrangler است. [راهنمای Cloudflare](docs/CLOUDFLARE.fa.md) مراحل پلن رایگان، آماده‌سازی، ساخت دیتابیس و انتشار را توضیح می‌دهد.

@@ -23,6 +23,8 @@
     "cf:init": "node scripts/cloudflare-setup.js",
     "cf:upgrade": "node scripts/cloudflare-upgrade.js",
     "cf:build": "wrangler deploy --dry-run --config cloudflare/wrangler.example.jsonc --outdir dist/cloudflare",
+    "cf:saas:build": "npm run bridge:asset && wrangler deploy --dry-run --config cloudflare/wrangler.saas.example.jsonc --outdir dist/saas",
+    "cf:saas:test": "node test/saas-runtime.mjs",
     "cf:test": "node test/cloudflare-runtime.mjs",
     "cf:migrate:local": "wrangler d1 migrations apply DB --local --config cloudflare/wrangler.jsonc",
     "cf:dev": "wrangler dev --local --config cloudflare/wrangler.jsonc",
