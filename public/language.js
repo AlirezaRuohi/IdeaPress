@@ -37,7 +37,8 @@ export function setupLanguage() {
       } catch {
         url.searchParams.set('lang', code);
       }
-      location.replace(url);
+      history.replaceState(history.state, '', url);
+      location.reload();
     });
   }
 }
