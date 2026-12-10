@@ -25,4 +25,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ideapress-bridge
-          path: dist/ideapress-bridge-0.2.0.zip
+          path: dist/ideapress-bridge-*.zip
+          if-no-files-found: error

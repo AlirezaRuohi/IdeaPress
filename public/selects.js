@@ -24,7 +24,8 @@ function place({button, list}) {
   const opensUp = below < 180 && above > below;
   list.style.width = width + 'px';
   list.style.maxHeight = Math.max(44, Math.min(288, opensUp ? above : below)) + 'px';
-  list.style.left = Math.max(margin, Math.min((getComputedStyle(control.button).direction==='rtl' ? rect.right - width : rect.left), viewport - width - margin)) + 'px';
+  const anchor = getComputedStyle(button).direction === 'rtl' ? rect.right - width : rect.left;
+  list.style.left = Math.max(margin, Math.min(anchor, viewport - width - margin)) + 'px';
   list.style.top = (opensUp ? Math.max(margin, rect.top - gap - list.offsetHeight) : rect.bottom + gap) + 'px';
 }
 
