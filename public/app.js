@@ -12,7 +12,7 @@ const chatKey=()=> 'ideapress_chat_'+(selected||'general');
 const titles={help:'راهنمای IdeaPress',permissions:'روش تأیید تغییرات',snippets:'کدهای اختصاصی',updates:'به‌روزرسانی‌ها',jobs:'صف کارها',uploads:'ارسال تصویر',quota:'سهمیه و اتصال‌ها',settings:'تنظیمات سایت',assistant:'دستیار',sites:'سایت‌های من',content:'محتوا',theme:'قالب و پیش‌نمایش',approvals:'درخواست‌ها',skills:'راهنمای دستیار',audit:'تاریخچه',connect:'اتصال ChatGPT و Codex'};
 const fa=n=>Number(n).toLocaleString(language);
 async function api(path,body,method=body===undefined?'GET':'POST'){
- const r=await fetch('/api'+path,{method,headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});let data;try{data=await r.json();}catch{throw Error('پاسخ سرور قابل خواندن نیست.');}if(!r.ok){if(r.status===401){$('#workspace').hidden=true;showPublic();}const error=Error(data.error||'درخواست انجام نشد.');error.conversation_id=data.conversation_id;throw error;}return data;
+ const r=await fetch('/api'+path,{method,headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});let data;try{data=await r.json();}catch{throw Error('پاسخ سرور قابل خواندن نیست.');}if(!r.ok){if(r.status===401){$('#workspace').hidden=true;showPublic();}const error=Error(data.error||'درخواست انجام نشد.');error.status=r.status;error.conversation_id=data.conversation_id;throw error;}return data;
 }
 const tool=(name,args={})=>{if(name!=='list_sites'&&!selected)throw Error('ابتدا یک سایت را انتخاب کنید.');return api('/tools/'+name,{...(selected?{site_id:selected}:{}),...args});};
 function notify(text){$('#toast').textContent=text;$('#toast').hidden=false;clearTimeout(notify.timer);notify.timer=setTimeout(()=>$('#toast').hidden=true,6000);}
@@ -101,8 +101,21 @@ async function showConversations(){
  side.insertAdjacentHTML('afterbegin',`<div class="card"><div class="row"><h3>گفتگوها</h3><button class="secondary" data-action="new-chat">تازه</button></div><div class="stack">${rows.map(c=>`<button class="secondary" data-action="open-chat" data-id="${c.id}">${esc(c.title)}</button>`).join('')||'<p class="muted">هنوز گفتگویی ندارید.</p>'}</div>${conversationId?'<button class="danger" data-action="delete-chat" style="margin-top:12px">حذف گفتگوی فعلی</button>':''}</div>`);
 }
 async function loadConversation(id){
- try{const c=await api('/conversations/'+id);if(c.site_id!==(selected||null))throw Error('سایت گفتگو متفاوت است.');const box=$('#messages');if(box)box.innerHTML=c.messages.map(m=>`<div class="message ${m.role==='user'?'user':''}">${esc(m.content)}</div>`).join('');}
- catch(e){conversationId='';localStorage.removeItem(chatKey());notify(e.message);}
+ const key=chatKey();
+ const site=selected||null;
+ try{
+  const conversation=await api('/conversations/'+id);
+  if(key!==chatKey()||id!==conversationId)return;
+  if(conversation.site_id!==site)throw Object.assign(Error('سایت گفتگو متفاوت است.'),{status:409});
+  const box=$('#messages');
+  if(box)box.innerHTML=conversation.messages.map(m=>`<div class="message ${m.role==='user'?'user':''}">${esc(m.content)}</div>`).join('');
+ }catch(error){
+  if(error.status===404||error.status===409){
+   if(localStorage.getItem(key)===id)localStorage.removeItem(key);
+   if(key===chatKey()&&id===conversationId)conversationId='';
+  }
+  if(key===chatKey())notify(error.message);
+ }
 }
 async function proposal(name,args){const result=await tool(name,args);$('#modal').close();await refresh();notify(result.status==='succeeded'?'تغییر با اجازهٔ قبلی شما اجرا شد.':'پیشنهاد ثبت شد. از بخش پیشنهادها آن را بررسی کنید.');return result;}
 async function sendChat(e){
