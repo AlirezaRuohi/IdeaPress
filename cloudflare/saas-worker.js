@@ -225,7 +225,7 @@ export function createSaasWorker() {
         throw notFound();
       } catch (failure) {
         const status = failure instanceof z.ZodError ? 400 : (failure.status || 500);
-        if (status === 500) console.error('IdeaPress SaaS request failed:', failure.name, failure.message);
+        if (status === 500) console.error('IdeaPress SaaS request failed:', failure);
         return json({ error: status === 400 ? 'ورودی نامعتبر است.' : status >= 500 ? 'سرویس موقتاً در دسترس نیست.' : failure.message }, status);
       }
     },
