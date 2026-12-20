@@ -1,0 +1,83 @@
+name: Deploy IdeaPress to Cloudflare
+
+on:
+  workflow_run:
+    workflows: ["Verify release contracts"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ideapress-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 3c585f88e60923a37abff766c1c9687b
+    steps:
+      - name: Check out the exact verified commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Rebuild the deployment config from the tracked template
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+
+          const path = 'cloudflare/wrangler.jsonc';
+          const config = JSON.parse(readFileSync('cloudflare/wrangler.example.jsonc', 'utf8'));
+          const database = config.d1_databases?.find((item) => item.binding === 'DB');
+          if (!database) throw new Error('Tracked Worker template has no DB binding.');
+
+          // Keep the existing production database and WordPress allowlist.
+          database.database_id = '0ff86924-33d7-4d57-9d89-dbe820018608';
+          config.vars = {
+            ...config.vars,
+            WP_ALLOWED_HOSTS: 'bastanitohfeh.com,www.bastanitohfeh.com',
+            QUOTA_SHARE_PERCENT: '80'
+          };
+
+          if (config.name !== 'ideapress-mcp') throw new Error('Unexpected production Worker name.');
+          if (config.queues?.producers?.some((item) => item.binding === 'JOBS' && item.queue !== 'ideapress-jobs') !== false) {
+            throw new Error('The deployment template points to an unexpected queue.');
+          }
+          writeFileSync(path, JSON.stringify(config, null, 2) + '\n');
+          NODE
+
+      - name: Validate deployment configuration
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const config = JSON.parse(readFileSync('cloudflare/wrangler.jsonc', 'utf8'));
+          const db = config.d1_databases?.find((item) => item.binding === 'DB');
+          const jobs = config.queues?.producers?.find((item) => item.binding === 'JOBS');
+          if (db?.database_id !== '0ff86924-33d7-4d57-9d89-dbe820018608') throw new Error('Production D1 ID mismatch.');
+          if (jobs?.queue !== 'ideapress-jobs') throw new Error('Production queue mismatch.');
+          if (config.vars?.WP_ALLOWED_HOSTS !== 'bastanitohfeh.com,www.bastanitohfeh.com') throw new Error('WordPress allowlist mismatch.');
+          NODE
+
+      - name: Publish the verified Worker
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npm run cf:deploy
+
+      - name: Report missing Cloudflare credential
+        if: env.CLOUDFLARE_API_TOKEN == ''
+        run: |
+          echo "::warning::Cloudflare deployment was skipped. Add CLOUDFLARE_API_TOKEN as a GitHub Actions repository secret, then re-run this workflow."
