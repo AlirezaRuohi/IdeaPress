@@ -69,8 +69,12 @@ function domainName(value) {
 }
 
 function workspaceNamespace(env) {
-  // Restrict each tenant's SQLite-backed Durable Object compute and storage to the EU.
-  return env.WORKSPACES.jurisdiction('eu');
+  // Production config explicitly enables EU-only Durable Object compute and storage.
+  // workerd currently does not simulate jurisdiction restrictions, so local runtime tests
+  // use the ordinary namespace while production sets WORKSPACE_JURISDICTION=eu.
+  return env.WORKSPACE_JURISDICTION === 'eu'
+    ? env.WORKSPACES.jurisdiction('eu')
+    : env.WORKSPACES;
 }
 
 function routing(rows, id, origin) {
