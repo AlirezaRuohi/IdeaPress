@@ -2,7 +2,7 @@ name: Deploy IdeaPress to Cloudflare
 
 on:
   workflow_run:
-    workflows: ["Verify release contracts"]
+    workflows: ["Verify and package"]
     types: [completed]
     branches: [main]
 
@@ -55,8 +55,9 @@ jobs:
           };
 
           if (config.name !== 'ideapress-mcp') throw new Error('Unexpected production Worker name.');
-          if (config.queues?.producers?.some((item) => item.binding === 'JOBS' && item.queue !== 'ideapress-jobs') !== false) {
-            throw new Error('The deployment template points to an unexpected queue.');
+          const jobs = config.queues?.producers?.find((item) => item.binding === 'JOBS');
+          if (!jobs || jobs.queue !== 'ideapress-jobs') {
+            throw new Error('The deployment template does not point to the existing production queue.');
           }
           writeFileSync(path, JSON.stringify(config, null, 2) + '\n');
           NODE
