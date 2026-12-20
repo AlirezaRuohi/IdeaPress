@@ -69,11 +69,8 @@ function domainName(value) {
 }
 
 function workspaceNamespace(env) {
-  // Keep each tenant's SQLite-backed Durable Object inside the EU jurisdiction.
-  // Miniflare versions without the jurisdiction API retain the local-test fallback.
-  return typeof env.WORKSPACES.jurisdiction === 'function'
-    ? env.WORKSPACES.jurisdiction('eu')
-    : env.WORKSPACES;
+  // Restrict each tenant's SQLite-backed Durable Object compute and storage to the EU.
+  return env.WORKSPACES.jurisdiction('eu');
 }
 
 function routing(rows, id, origin) {
