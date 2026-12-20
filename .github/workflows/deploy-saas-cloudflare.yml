@@ -72,7 +72,7 @@ jobs:
           npx wrangler deploy --dry-run --config cloudflare/wrangler.saas.jsonc --outdir dist/saas-production
 
       - name: Apply SaaS account migrations to the dedicated D1 database
-        run: npx wrangler d1 migrations apply ACCOUNTS --remote --config cloudflare/wrangler.saas.jsonc --force
+        run: npx wrangler d1 migrations apply ACCOUNTS --remote --config cloudflare/wrangler.saas.jsonc
 
       - name: Deploy the independent SaaS Worker
         run: npx wrangler deploy --config cloudflare/wrangler.saas.jsonc
