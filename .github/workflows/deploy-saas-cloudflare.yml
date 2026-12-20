@@ -1,0 +1,78 @@
+name: Deploy IdeaPress SaaS to Cloudflare
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Verify and package"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ideapress-saas-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && startsWith(github.event.workflow_run.head_commit.message, 'SaaS:'))
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 3c585f88e60923a37abff766c1c9687b
+      SAAS_PUBLIC_URL: https://ideapress-saas.xxwph2qcxa-11yoma.workers.dev
+    steps:
+      - name: Check out the exact verified commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Rebuild the SaaS deployment config from its tracked template
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+
+          const path = 'cloudflare/wrangler.saas.jsonc';
+          const config = JSON.parse(readFileSync('cloudflare/wrangler.saas.example.jsonc', 'utf8'));
+          const database = config.d1_databases?.find((item) => item.binding === 'ACCOUNTS');
+          if (!database) throw new Error('SaaS template has no ACCOUNTS D1 binding.');
+
+          database.database_id = 'ec1e73f3-691e-4b11-b4f7-a60e823284d1';
+          config.vars = { ...config.vars, PUBLIC_URL: process.env.SAAS_PUBLIC_URL };
+
+          if (config.name !== 'ideapress-saas') throw new Error('Unexpected SaaS Worker name.');
+          if (!config.durable_objects?.bindings?.some((item) => item.name === 'WORKSPACES' && item.class_name === 'IdeaPressWorkspace')) {
+            throw new Error('SaaS Durable Object binding mismatch.');
+          }
+          if (!config.migrations?.some((item) => item.tag === 'v1' && item.new_sqlite_classes?.includes('IdeaPressWorkspace'))) {
+            throw new Error('SaaS SQLite Durable Object migration is missing.');
+          }
+          if (!config.queues?.producers?.some((item) => item.binding === 'JOBS' && item.queue === 'ideapress-saas-jobs')) {
+            throw new Error('SaaS queue binding mismatch.');
+          }
+          writeFileSync(path, JSON.stringify(config, null, 2) + '\\n');
+          NODE
+
+      - name: Build and verify the SaaS Worker
+        run: |
+          npm run cf:saas:build
+          npx wrangler deploy --dry-run --config cloudflare/wrangler.saas.jsonc --outdir dist/saas-production
+
+      - name: Apply SaaS account migrations to the dedicated D1 database
+        run: npx wrangler d1 migrations apply ACCOUNTS --remote --config cloudflare/wrangler.saas.jsonc --force
+
+      - name: Deploy the independent SaaS Worker
+        run: npx wrangler deploy --config cloudflare/wrangler.saas.jsonc
