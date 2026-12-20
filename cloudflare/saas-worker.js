@@ -99,7 +99,7 @@ export function createSaasWorker() {
       try {
         if (origin !== configuredOrigin(env, request)) throw error('Invalid request origin', 400);
         secure = url.protocol === 'https:';
-        accounts = createAccounts(env.ACCOUNTS);
+        accounts = createAccounts(env.ACCOUNTS, env.ENCRYPTION_KEY);
         const adminToken = cookie(request, 'ideapress_admin');
         const ownerToken = cookie(request, 'ideapress_account');
         const ip = request.headers.get('cf-connecting-ip') || 'local';
@@ -230,10 +230,10 @@ export function createSaasWorker() {
       }
     },
     async scheduled(_event, env, ctx) {
-      ctx.waitUntil(createAccounts(env.ACCOUNTS).cleanup());
+      ctx.waitUntil(createAccounts(env.ACCOUNTS, env.ENCRYPTION_KEY).cleanup());
     },
     async queue(batch, env) {
-      const accounts = createAccounts(env.ACCOUNTS);
+      const accounts = createAccounts(env.ACCOUNTS, env.ENCRYPTION_KEY);
       for (const message of batch.messages) {
         const id = message.body?.account_id;
         if (typeof id !== 'string' || !tenantPattern.test('/w/' + id)) { message.ack(); continue; }
