@@ -68,6 +68,14 @@ function domainName(value) {
   } catch { throw error('یک نام دامنهٔ عمومی وردپرس وارد کن.', 400); }
 }
 
+function workspaceNamespace(env) {
+  // Keep each tenant's SQLite-backed Durable Object inside the EU jurisdiction.
+  // Miniflare versions without the jurisdiction API retain the local-test fallback.
+  return typeof env.WORKSPACES.jurisdiction === 'function'
+    ? env.WORKSPACES.jurisdiction('eu')
+    : env.WORKSPACES;
+}
+
 function routing(rows, id, origin) {
   if (!rows.length || rows[0].status !== 'active') return null;
   const path = '/w/' + id;
@@ -115,7 +123,7 @@ export function createSaasWorker() {
           if (innerPath === '/api/login' || innerPath === '/api/logout') throw notFound();
           const forwarded = new URL(url);
           forwarded.pathname = innerPath === '/' ? '/index.html' : innerPath;
-          return await env.WORKSPACES.getByName(id).serve(new Request(forwarded, request), workspace);
+          return await workspaceNamespace(env).getByName(id).serve(new Request(forwarded, request), workspace);
         }
 
         if (path === '/health' && method === 'GET') return json({ ok: true, runtime: 'cloudflare-saas' });
@@ -229,7 +237,7 @@ export function createSaasWorker() {
         const id = message.body?.account_id;
         if (typeof id !== 'string' || !tenantPattern.test('/w/' + id)) { message.ack(); continue; }
         const workspace = routing(await accounts.routing(id), id, env.PUBLIC_URL);
-        if (workspace) await env.WORKSPACES.getByName(id).step(message.body.job_id, workspace);
+        if (workspace) await workspaceNamespace(env).getByName(id).step(message.body.job_id, workspace);
         message.ack();
       }
     }
