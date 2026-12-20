@@ -14,6 +14,7 @@ const base = 'https://ideapress.example';
 const adminPassword = 'test-administrator-password-dedicated';
 const ownerPassword = 'test-owner-passphrase-longer';
 const accountDir = mkdtempSync(join(tmpdir(), 'ideapress-saas-'));
+const noAdminDir = mkdtempSync(join(tmpdir(), 'ideapress-saas-no-admin-'));
 const connectionFixtures = new Map();
 const bundle = await build({
   entryPoints: ['cloudflare/saas-worker.js'], bundle: true, keepNames: true, format: 'esm',
@@ -135,7 +136,7 @@ try {
   assert.match(await (await call('/')).text(), /ساخت حساب/);
 
   // The missing optional admin credential must not take public health or user signup offline.
-  const isolated = await new Miniflare({ ...options, bindings: {
+  const isolated = await new Miniflare({ ...options, d1Persist: noAdminDir, durableObjectsPersist: noAdminDir, bindings: {
     PUBLIC_URL: base, ENCRYPTION_KEY: 'a'.repeat(64)
   } });
   try {
@@ -226,4 +227,5 @@ try {
 } finally {
   await runtime?.dispose();
   rmSync(accountDir, { recursive: true, force: true });
+  rmSync(noAdminDir, { recursive: true, force: true });
 }
