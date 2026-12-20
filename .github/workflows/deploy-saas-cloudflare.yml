@@ -63,7 +63,7 @@ jobs:
           if (!config.queues?.producers?.some((item) => item.binding === 'JOBS' && item.queue === 'ideapress-saas-jobs')) {
             throw new Error('SaaS queue binding mismatch.');
           }
-          writeFileSync(path, JSON.stringify(config, null, 2) + '\\n');
+          writeFileSync(path, JSON.stringify(config, null, 2));
           NODE
 
       - name: Build and verify the SaaS Worker
