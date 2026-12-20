@@ -134,6 +134,20 @@ try {
   await db.batch(migration.split(';').map(sql => sql.trim()).filter(Boolean).map(sql => db.prepare(sql)));
   assert.match(await (await call('/')).text(), /ساخت حساب/);
 
+  // The missing optional admin credential must not take public health or user signup offline.
+  const isolated = await new Miniflare({ ...options, bindings: {
+    PUBLIC_URL: base, ENCRYPTION_KEY: 'a'.repeat(64)
+  } });
+  try {
+    const health = await isolated.dispatchFetch(base + '/health');
+    assert.equal(health.status, 200);
+    const unavailableAdmin = await isolated.dispatchFetch(base + '/admin/api/login', {
+      method: 'POST', headers: { origin: base, 'content-type': 'application/json' },
+      body: JSON.stringify({ password: 'a-long-enough-admin-password' })
+    });
+    assert.equal(unavailableAdmin.status, 503);
+  } finally { await isolated.dispose(); }
+
   assert.equal((await call('/account/register', { method: 'POST', origin: 'https://unrelated.example.com', data: {} })).status, 403);
   const alice = await signup('کاربر اول', 'alice@example.com');
   const bob = await signup('کاربر دوم', 'bob@example.com');
