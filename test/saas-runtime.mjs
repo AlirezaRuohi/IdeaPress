@@ -146,7 +146,13 @@ try {
   assert.equal((await call(alice.workspace)).status, 303);
   const passwordRows = await db.prepare('SELECT password_hash FROM saas_accounts').all();
   assert.equal(new Set(passwordRows.results.map(r => r.password_hash)).size, 2);
-  for (const row of passwordRows.results) assert.match(row.password_hash, /^[a-f0-9]{32}:[a-f0-9]{64}$/);
+  for (const row of passwordRows.results) {
+    const [scheme, iterations, salt, hash] = row.password_hash.split(String.fromCharCode(36));
+    assert.equal(scheme, 'pbkdf2-sha256-hmac-sha256-v1');
+    assert.equal(iterations, '100000');
+    assert.match(salt, /^[a-f0-9]{32}$/);
+    assert.match(hash, /^[a-f0-9]{64}$/);
+  }
 
   const adminLogin = await submit('/admin/api/login', null, { password: adminPassword });
   await value(adminLogin);
