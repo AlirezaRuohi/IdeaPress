@@ -27,5 +27,6 @@
     "consumers": [{"queue": "ideapress-saas-jobs", "max_batch_size": 1, "max_batch_timeout": 1, "max_retries": 0}]
   },
   "triggers": {"crons": ["23 3 * * *"]},
+  "observability": { "enabled": true, "logs": { "invocation_logs": true, "head_sampling_rate": 1 } },
   "vars": {"PUBLIC_URL": "https://ideapress.example", "WORKSPACE_JURISDICTION": "eu"}
 }
