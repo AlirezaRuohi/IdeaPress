@@ -53,7 +53,7 @@ function configuredOrigin(env, request) {
   const u = new URL(env.PUBLIC_URL || request.url);
   if ((env.PUBLIC_URL && (u.pathname !== '/' || u.search || u.hash || u.username || u.password))
       || (u.protocol !== 'https:' && !(u.protocol === 'http:' && isLocal(u.hostname)))) throw error('PUBLIC_URL must be a public HTTPS origin', 503);
-  if ((env.SAAS_ADMIN_PASSWORD?.length || 0) < 20 || !/^[a-f0-9]{64}$/i.test(env.ENCRYPTION_KEY || '')
+  if (!/^[a-f0-9]{64}$/i.test(env.ENCRYPTION_KEY || '')
       || !env.ACCOUNTS || !env.WORKSPACES) throw error('Configure SaaS bindings and secrets', 503);
   return u.origin;
 }
@@ -169,6 +169,9 @@ export function createSaasWorker() {
           }
 
           if (path === '/admin/api/login' && method === 'POST') {
+            if ((env.SAAS_ADMIN_PASSWORD?.length || 0) < 20) {
+              throw error('ورود مدیر هنوز پیکربندی نشده است.', 503);
+            }
             await accounts.rate('admin:' + ip, 8);
             const { password } = await input(request, loginAdmin);
             if (!equal(digest(password), digest(env.SAAS_ADMIN_PASSWORD))) throw error('رمز مدیریت نادرست است.', 401);
