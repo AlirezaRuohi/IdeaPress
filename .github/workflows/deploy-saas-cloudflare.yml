@@ -3,7 +3,7 @@ name: Deploy IdeaPress SaaS to Cloudflare
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ["Verify and package"]
+    workflows: ["Verify release contracts"]
     types: [completed]
     branches: [main]
 
