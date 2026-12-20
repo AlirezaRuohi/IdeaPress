@@ -2,20 +2,29 @@ import { randomUUID, randomBytes } from 'node:crypto';
 import { digest, equal, token } from '../server/crypto.js';
 
 const encoder = new TextEncoder();
-const rounds = 600000;
-const sampleHash = '0'.repeat(32) + ':' + '0'.repeat(64);
+const rounds = 100000;
+const scheme = 'pbkdf2-sha256-hmac-sha256-v1';
+const separator = String.fromCharCode(36);
+const sampleHash = [scheme, rounds, '0'.repeat(32), '0'.repeat(64)].join(separator);
 const authenticationError = () => Object.assign(new Error('اطلاعات ورود معتبر نیست.'), { status: 401 });
 const minute = 60000;
 
-async function derive(password, salt) {
-  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
+async function derive(password, salt, pepper) {
+  if (!/^[a-f0-9]{64}$/i.test(pepper || '')) throw new Error('A 256-bit SaaS password pepper is required');
+  const pepperKey = await crypto.subtle.importKey(
+    'raw', Uint8Array.fromHex(pepper), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+  );
+  const pepperedPassword = await crypto.subtle.sign(
+    'HMAC', pepperKey, encoder.encode('ideapress-saas-password-v1' + String.fromCharCode(0) + password)
+  );
+  const key = await crypto.subtle.importKey('raw', pepperedPassword, 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits({
     name: 'PBKDF2', hash: 'SHA-256', salt: Uint8Array.fromHex(salt), iterations: rounds
   }, key, 256);
   return new Uint8Array(bits).toHex();
 }
 
-export function createAccounts(db) {
+export function createAccounts(db, passwordPepper) {
   const query = (sql, ...args) => db.prepare(sql).bind(...args);
   const first = (sql, ...args) => query(sql, ...args).first();
   const all = async (sql, ...args) => (await query(sql, ...args).all()).results;
@@ -36,7 +45,7 @@ export function createAccounts(db) {
     },
     async register({ name, email, password }) {
       const salt = randomBytes(16).toString('hex');
-      const hash = salt + ':' + await derive(password, salt);
+      const hash = [scheme, rounds, salt, await derive(password, salt, passwordPepper)].join(separator);
       const id = randomUUID();
       const result = await run(
         'INSERT INTO saas_accounts (id,email,name,password_hash,created) VALUES (?,?,?,?,?) ON CONFLICT(email) DO NOTHING',
@@ -47,8 +56,14 @@ export function createAccounts(db) {
     },
     async login(email, password) {
       const account = await first('SELECT id, password_hash, status FROM saas_accounts WHERE email=?', email);
-      const [salt, hash] = (account?.password_hash || sampleHash).split(':');
-      if (!equal(await derive(password, salt), hash) || account?.status !== 'active') throw authenticationError();
+      const [storedScheme, storedRounds, storedSalt, storedHash] = (account?.password_hash || sampleHash).split(separator);
+      const supported = storedScheme === scheme && storedRounds === String(rounds)
+        && /^[a-f0-9]{32}$/i.test(storedSalt || '') && /^[a-f0-9]{64}$/i.test(storedHash || '');
+      const salt = supported ? storedSalt : '0'.repeat(32);
+      const expected = supported ? storedHash : '0'.repeat(64);
+      if (!equal(await derive(password, salt, passwordPepper), expected) || !supported || account?.status !== 'active') {
+        throw authenticationError();
+      }
       await run('UPDATE saas_accounts SET last_login=? WHERE id=? AND status=\'active\'', Date.now(), account.id);
       return account.id;
     },
