@@ -2,6 +2,20 @@
 
 نسخهٔ SaaS به‌صورت یک Worker جدا اجرا می‌شود. مسیر `/` برای ثبت‌نام و حساب کاربران، `/admin` برای مدیریت سرویس و `/w/<workspace-id>/` برای فضای کاری خصوصی است. هر فضای کاری نشانی MCP، تنظیمات تأیید، سایت‌ها، مجوزهای OAuth، درخواست‌ها و فایل‌های موقت مستقل دارد.
 
+## محیط مستقل Cloudflare
+
+استقرار SaaS از Worker شخصی `ideapress-mcp` جداست و هیچ دیتابیس، صف یا اطلاعات سایت‌های نصب شخصی را با آن به اشتراک نمی‌گذارد.
+
+- آدرس ثبت‌نام و ورود: [https://ideapress-saas.xxwph2qcxa-11yoma.workers.dev/](https://ideapress-saas.xxwph2qcxa-11yoma.workers.dev/)
+- پنل مدیر اصلی: [https://ideapress-saas.xxwph2qcxa-11yoma.workers.dev/admin](https://ideapress-saas.xxwph2qcxa-11yoma.workers.dev/admin)
+- Worker مستقل: `ideapress-saas`
+- دیتابیس مرکزی حساب‌ها: `ideapress-accounts` با محدودیت مکانی EU
+- فضای کاری هر کاربر: Durable Object SQLite مستقل با jurisdiction اتحادیه اروپا
+- صف پردازش مستقل: `ideapress-saas-jobs` با jurisdiction اتحادیه اروپا
+
+مدیر اصلی با Secret به نام `SAAS_ADMIN_PASSWORD` وارد `/admin` می‌شود. کلید `ENCRYPTION_KEY` نیز برای رمزگذاری اطلاعات اتصال هر فضای کاری الزامی است. هر دو مقدار فقط در Cloudflare Worker Secrets نگهداری می‌شوند؛ آن‌ها را در Git یا پیام‌های چت قرار ندهید. از کلید رمزگذاری یک نسخه پشتیبان محرمانه و آفلاین نگهداری کنید؛ بدون آن رمزهای وردپرس ذخیره‌شده قابل رمزگشایی نخواهند بود.
+
+
 ## کاربر و مدیریت سرویس
 
 - کاربر با نام، ایمیل و رمز عبور حساب می‌سازد. از صفحهٔ حساب، نام دامنهٔ وردپرس را برای بررسی می‌فرستد.
