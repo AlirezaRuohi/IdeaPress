@@ -27,11 +27,15 @@ const options = {
   bindings: { PUBLIC_URL: base, SAAS_ADMIN_PASSWORD: adminPassword, ENCRYPTION_KEY: 'a'.repeat(64) },
   serviceBindings: { ASSETS: async request => {
     const path = new URL(request.url).pathname;
-    const ext = path.split('.').at(-1);
+    // Match Cloudflare Static Assets' canonical handling: /index.html redirects
+    // to /, while / serves the root index document directly.
+    if (path === '/index.html') return Response.redirect(base + '/', 307);
+    const assetPath = path === '/' ? '/index.html' : path;
+    const ext = assetPath.split('.').at(-1);
     const types = { html: 'text/html', css: 'text/css', js: 'text/javascript', woff2: 'font/woff2' };
-    if (path === '/LICENSE') return new Response(readFileSync('public/LICENSE'));
-    if (!/^\/(?:fonts\/)?[a-z0-9.-]+$/i.test(path) || !Object.hasOwn(types, ext)) return new Response('Not found', { status: 404 });
-    try { return new Response(readFileSync('public' + path), { headers: { 'content-type': types[ext] } }); }
+    if (assetPath === '/LICENSE') return new Response(readFileSync('public/LICENSE'));
+    if (!/^\/(?:fonts\/)?[a-z0-9.-]+$/i.test(assetPath) || !Object.hasOwn(types, ext)) return new Response('Not found', { status: 404 });
+    try { return new Response(readFileSync('public' + assetPath), { headers: { 'content-type': types[ext] } }); }
     catch { return new Response('Not found', { status: 404 }); }
   } },
   outboundService: async request => {
@@ -152,6 +156,11 @@ try {
   assert.equal((await call('/account/register', { method: 'POST', origin: 'https://unrelated.example.com', data: {} })).status, 403);
   const alice = await signup('کاربر اول', 'alice@example.com');
   const bob = await signup('کاربر دوم', 'bob@example.com');
+  const tenantLanding = await call(alice.workspace, { cookie: alice.cookie });
+  assert.equal(tenantLanding.status, 200, 'Tenant root must serve the workspace document without redirecting to the public site');
+  assert.match(await tenantLanding.text(), /id="workspace"/, 'Tenant root serves the actual IdeaPress workspace HTML');
+  const anonymousLanding = await call(alice.workspace);
+  assert.equal(anonymousLanding.status, 303, 'Tenant root still requires an owner session');
   const workspaceEntry = await call('/workspace', { cookie: alice.cookie });
   assert.equal(workspaceEntry.status, 303);
   assert.equal(new URL(workspaceEntry.headers.get('location')).pathname, alice.workspace);

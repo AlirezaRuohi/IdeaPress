@@ -131,7 +131,10 @@ export function createSaasWorker() {
           if (innerPath === '/' && path === workspace.path) return protect(Response.redirect(workspace.base + '/' + url.search, 308));
           if (innerPath === '/api/login' || innerPath === '/api/logout') throw notFound();
           const forwarded = new URL(url);
-          forwarded.pathname = innerPath === '/' ? '/index.html' : innerPath;
+          // Keep the tenant URL at its root path. Asking Static Assets for
+          // /index.html can trigger Cloudflare's canonical redirect to /,
+          // which would escape the /w/<tenant>/ route and show the public SaaS page.
+          forwarded.pathname = innerPath;
           return await workspaceNamespace(env).getByName(id).serve(new Request(forwarded, request), workspace);
         }
 
