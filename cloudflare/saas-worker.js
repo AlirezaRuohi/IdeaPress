@@ -121,10 +121,8 @@ export function createSaasWorker() {
           if (!owner) return protect(Response.redirect(new URL('/signin', origin), 303));
           const ownerWorkspace = routing(await accounts.routing(owner.id), owner.id, origin);
           if (!ownerWorkspace) throw notFound();
-          if (!ownerWorkspace.hosts.length) {
-            const status = await accounts.domainStatus(owner.id);
-            return protect(Response.redirect(new URL('/account?domain_status=' + status, origin), 303));
-          }
+          // The workspace of the signed-in owner is always reachable; connecting a
+          // WordPress site is a separate step inside it.
           return protect(Response.redirect(new URL('/w/' + owner.id + '/', origin), 303));
         }
 
@@ -141,13 +139,13 @@ export function createSaasWorker() {
           if (!workspace) throw notFound();
           workspace.owner = owner?.id === id;
           if (!workspace.hosts.length) {
-            if (workspace.owner) {
-              const status = await accounts.domainStatus(id);
-              return protect(Response.redirect(new URL('/account?domain_status=' + status, origin), 303));
+            // No WordPress host is approved yet: the owner still opens their own
+            // dashboard (and its first-site guide), while everyone else stays out.
+            if (!workspace.owner) {
+              if (owner) throw denied();
+              if (innerPath === '/') return credentialsRedirect(url, workspace.path);
+              throw denied();
             }
-            if (owner) throw denied();
-            if (innerPath === '/') return credentialsRedirect(url, workspace.path);
-            throw denied();
           }
           if (innerPath === '/' && !workspace.owner) {
             if (owner) throw denied();

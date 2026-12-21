@@ -24,8 +24,8 @@ export default {
     pl: 'Przycisk stanie się aktywny, gdy administrator zatwierdzi co najmniej jedną domenę WordPress.'
   },
   domainApprovedNote: {
-    fa: 'دامنهٔ {host} تأیید شده است؛ اکنون می‌توانی وارد فضای کاری شوی.',
-    en: 'The domain {host} is approved. You can now enter the workspace.',
+    fa: 'دامنهٔ {host} تأیید شده است؛ در فضای کاری می‌توانی وردپرس را به آن متصل کنی.',
+    en: 'The domain {host} is approved. Connect WordPress to it from inside the workspace.',
     ar: 'تمت الموافقة على النطاق {host}. يمكنك الآن الدخول إلى مساحة العمل.',
     es: 'El dominio {host} está aprobado. Ya puedes entrar al espacio de trabajo.',
     fr: 'Le domaine {host} est validé. Vous pouvez maintenant ouvrir l’espace de travail.',
@@ -47,8 +47,8 @@ export default {
     pl: 'Domena {host} została zatwierdzona. Możesz teraz otworzyć obszar roboczy.'
   },
   domainPendingNote: {
-    fa: 'درخواست دامنه در انتظار بررسی مدیر است. پس از تأیید، دکمهٔ ورود فعال می‌شود.',
-    en: 'Your domain request is waiting for administrator review. The entry button unlocks after approval.',
+    fa: 'درخواست بررسی دامنه در انتظار مدیر است. می‌توانی همین حالا وارد فضای کاری شوی و پس از تأیید، وردپرس را متصل کنی.',
+    en: 'Your domain request is waiting for administrator review. You can enter the workspace now and connect WordPress once it is approved.',
     ar: 'طلب النطاق في انتظار مراجعة المسؤول. يُفعَّل زر الدخول بعد الموافقة.',
     es: 'Tu solicitud de dominio espera la revisión del administrador. El botón de entrada se activa tras la aprobación.',
     fr: 'Votre demande de domaine attend la validation de l’administrateur. Le bouton d’entrée s’active après approbation.',
@@ -70,8 +70,8 @@ export default {
     pl: 'Twoja prośba o domenę czeka na weryfikację administratora. Przycisk wejścia zostanie aktywowany po zatwierdzeniu.'
   },
   domainRejectedNote: {
-    fa: 'دامنهٔ ثبت‌شده تأیید نشده است. دامنهٔ دیگری ثبت کن یا با مدیریت پیگیری کن.',
-    en: 'The registered domain was not approved. Register another domain or contact support.',
+    fa: 'این دامنه تأیید نشد. می‌توانی دامنهٔ دیگری ثبت کنی یا با پشتیبانی تماس بگیری؛ ورود به فضای کاری آزاد است.',
+    en: 'This domain was not approved. Register another domain or contact support; you can still enter the workspace.',
     ar: 'لم يُوافق على النطاق المسجّل. سجّل نطاقًا آخر أو تواصل مع الإدارة.',
     es: 'El dominio registrado no fue aprobado. Registra otro dominio o contacta con soporte.',
     fr: 'Le domaine enregistré n’a pas été validé. Enregistrez-en un autre ou contactez le support.',
@@ -93,8 +93,8 @@ export default {
     pl: 'Zarejestrowana domena nie została zatwierdzona. Zarejestruj inną domenę lub skontaktuj się z pomocą techniczną.'
   },
   domainNoneNote: {
-    fa: 'ابتدا دامنهٔ وردپرسی خودت را ثبت کن. پس از تأیید حداقل یک دامنه توسط مدیر، دکمهٔ ورود فعال می‌شود.',
-    en: 'Register your WordPress domain first. The entry button unlocks after an administrator approves at least one domain.',
+    fa: 'هنوز دامنه‌ای ثبت نکرده‌ای. می‌توانی وارد فضای کاری شوی و دامنهٔ وردپرس را همان‌جا ثبت کنی.',
+    en: 'You have not registered a domain yet. Enter the workspace and register your WordPress domain there.',
     ar: 'سجّل نطاق ووردبريس أولًا. يُفعَّل زر الدخول بعد موافقة المسؤول على نطاق واحد على الأقل.',
     es: 'Registra primero tu dominio de WordPress. El botón de entrada se activa cuando un administrador aprueba al menos un dominio.',
     fr: 'Enregistrez d’abord votre domaine WordPress. Le bouton s’active après validation d’au moins un domaine par un administrateur.',
