@@ -11,13 +11,16 @@ import { createAccounts } from './saas-accounts.js';
 const uuid = '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}';
 const tenantPattern = new RegExp('^/w/(' + uuid + ')(/.*)?$');
 const discoveryPattern = new RegExp('^/(\\.well-known/oauth-(?:authorization-server|protected-resource))/w/(' + uuid + ')(/mcp)?$');
-const profilePattern = new RegExp('^/admin/api/users/(' + uuid + ')(?:/(status|domains))?$');
+const adminPathPattern = /^\/manage-[a-f0-9]{64}$/;
+const configuredAdminPath = value => typeof value === 'string' && adminPathPattern.test(value) ? value : null;
 const credentials = z.object({ email: z.email().max(254).transform(v => v.toLowerCase()), password: z.string().min(12).max(200) }).strict();
 const registration = credentials.extend({ name: z.string().trim().min(1).max(80) });
 const domains = z.object({ host: z.string().trim().min(1).max(253) }).strict();
 const statusInput = z.object({ status: z.enum(['active', 'suspended']) }).strict();
 const domainReview = domains.extend({ status: z.enum(['approved', 'rejected']), add: z.boolean().optional() }).strict();
 const loginAdmin = z.object({ password: z.string().min(1).max(200) }).strict();
+const passwordChange = z.object({ current: z.string().min(12).max(200), password: z.string().min(12).max(200) }).strict();
+const accountDelete = z.object({ password: z.string().min(12).max(200) }).strict();
 const pageInput = z.coerce.number().int().min(1).max(1000);
 
 const error = (message, status) => Object.assign(Error(message), { status });
@@ -103,6 +106,13 @@ export function createSaasWorker() {
         const adminToken = cookie(request, 'ideapress_admin');
         const ownerToken = cookie(request, 'ideapress_account');
         const ip = request.headers.get('cf-connecting-ip') || 'local';
+        const adminPath = configuredAdminPath(env.SAAS_ADMIN_PATH);
+        const adminApiPrefix = adminPath ? `${adminPath}/api/` : null;
+        const isAdminApi = !!adminApiPrefix && path.startsWith(adminApiPrefix);
+        const isAdminPage = !!adminPath && (path === adminPath || path === `${adminPath}/`);
+        const profilePrefix = adminApiPrefix ? `${adminApiPrefix}users/` : null;
+        // Never retain the predictable legacy management URL as an alias.
+        if (path === '/admin' || path === '/admin/' || path.startsWith('/admin/api/')) throw notFound();
 
         // Resolve the current user's workspace from the authenticated account session.
         // The dashboard entry must not depend on a client-supplied workspace URL.
@@ -112,7 +122,8 @@ export function createSaasWorker() {
           const ownerWorkspace = routing(await accounts.routing(owner.id), owner.id, origin);
           if (!ownerWorkspace) throw notFound();
           if (!ownerWorkspace.hosts.length) {
-            return protect(Response.redirect(new URL('/account?domain_status=pending', origin), 303));
+            const status = await accounts.domainStatus(owner.id);
+            return protect(Response.redirect(new URL('/account?domain_status=' + status, origin), 303));
           }
           return protect(Response.redirect(new URL('/w/' + owner.id + '/', origin), 303));
         }
@@ -131,7 +142,8 @@ export function createSaasWorker() {
           workspace.owner = owner?.id === id;
           if (!workspace.hosts.length) {
             if (workspace.owner) {
-              return protect(Response.redirect(new URL('/account?domain_status=pending', origin), 303));
+              const status = await accounts.domainStatus(id);
+              return protect(Response.redirect(new URL('/account?domain_status=' + status, origin), 303));
             }
             if (owner) throw denied();
             if (innerPath === '/') return credentialsRedirect(url, workspace.path);
@@ -152,7 +164,10 @@ export function createSaasWorker() {
         }
 
         if (path === '/health' && method === 'GET') return json({ ok: true, runtime: 'cloudflare-saas' });
-        if (path.startsWith('/account/') || path.startsWith('/admin/api/')) {
+        const accountApi = path === '/account'
+          ? !['GET', 'HEAD'].includes(method)
+          : path.startsWith('/account/');
+        if (accountApi || isAdminApi) {
           if (!['GET', 'HEAD'].includes(method) && request.headers.get('origin') !== origin) throw denied();
 
           if (path === '/account/register' && method === 'POST') {
@@ -187,12 +202,39 @@ export function createSaasWorker() {
           if (path === '/account/domains' && method === 'POST') {
             const user = await accounts.owner(ownerToken);
             if (!user) throw denied();
+            await accounts.rate('domain:' + user.id, 20, 24 * 60 * 60 * 1000);
             const { host } = await input(request, domains);
             await accounts.requestDomain(user.id, domainName(host));
             return json({ ok: true }, 201);
           }
+          if (path === '/account/password' && method === 'POST') {
+            const user = await accounts.owner(ownerToken);
+            if (!user) throw denied();
+            await accounts.rate('password:' + user.id, 5, 60 * 60 * 1000);
+            const values = await input(request, passwordChange);
+            await accounts.changePassword(user.id, values.current, values.password);
+            // Every other device is signed out; this browser keeps one fresh session.
+            const session = await accounts.session('owner', user.id);
+            return json({ ok: true }, 200, {
+              'set-cookie': cookieHeader('ideapress_account', session, '/', 28800, secure)
+            });
+          }
+          if (path === '/account/sessions' && method === 'DELETE') {
+            const user = await accounts.owner(ownerToken);
+            if (!user) throw denied();
+            await accounts.logoutAll(user.id);
+            return json({ ok: true }, 200, { 'set-cookie': cookieHeader('ideapress_account', '', '/', 0, secure) });
+          }
+          if (path === '/account' && method === 'DELETE') {
+            const user = await accounts.owner(ownerToken);
+            if (!user) throw denied();
+            await accounts.rate('delete:' + user.id, 5, 60 * 60 * 1000);
+            const { password } = await input(request, accountDelete);
+            await accounts.deleteAccount(user.id, password);
+            return json({ ok: true }, 200, { 'set-cookie': cookieHeader('ideapress_account', '', '/', 0, secure) });
+          }
 
-          if (path === '/admin/api/login' && method === 'POST') {
+          if (adminApiPrefix && path === adminApiPrefix + 'login' && method === 'POST') {
             if ((env.SAAS_ADMIN_PASSWORD?.length || 0) < 20) {
               throw error('ورود مدیر هنوز پیکربندی نشده است.', 503);
             }
@@ -201,26 +243,28 @@ export function createSaasWorker() {
             if (!equal(digest(password), digest(env.SAAS_ADMIN_PASSWORD))) throw error('رمز مدیریت نادرست است.', 401);
             if (adminToken) await accounts.logout(adminToken);
             return json({ ok: true }, 200, {
-              'set-cookie': cookieHeader('ideapress_admin', await accounts.session('admin'), '/admin', 7200, secure)
+              'set-cookie': cookieHeader('ideapress_admin', await accounts.session('admin'), adminPath, 7200, secure)
             });
           }
-          if (!path.startsWith('/admin/api/')) throw notFound();
+          if (!isAdminApi || !adminPath) throw notFound();
           const admin = await accounts.admin(adminToken);
-          if (path === '/admin/api/session' && method === 'GET') return json({ admin });
+          if (path === adminApiPrefix + 'session' && method === 'GET') return json({ admin });
           if (!admin) throw denied();
-          if (path === '/admin/api/logout' && method === 'POST') {
+          if (path === adminApiPrefix + 'logout' && method === 'POST') {
             await accounts.logout(adminToken);
-            return json({ ok: true }, 200, { 'set-cookie': cookieHeader('ideapress_admin', '', '/admin', 0, secure) });
+            return json({ ok: true }, 200, { 'set-cookie': cookieHeader('ideapress_admin', '', adminPath, 0, secure) });
           }
-          if (path === '/admin/api/users' && method === 'GET') {
+          if (path === adminApiPrefix + 'users' && method === 'GET') {
             const status = z.enum(['', 'active', 'suspended']).parse(searchParams.get('status') || '');
             const page = pageInput.parse(searchParams.get('page') || 1);
             return json(await accounts.users({ q: (searchParams.get('q') || '').trim().slice(0, 100), page, status }));
           }
-          if (path === '/admin/api/domains' && method === 'GET') {
+          if (path === adminApiPrefix + 'domains' && method === 'GET') {
             return json({ items: await accounts.pendingDomains(pageInput.parse(searchParams.get('page') || 1)) });
           }
-          const profile = profilePattern.exec(path);
+          const profile = profilePrefix && path.startsWith(profilePrefix)
+            ? new RegExp('^(' + uuid + ')(?:/(status|domains))?$').exec(path.slice(profilePrefix.length))
+            : null;
           if (profile) {
             const [, id, action] = profile;
             if (!action && method === 'GET') {
@@ -243,7 +287,7 @@ export function createSaasWorker() {
         }
 
         if (['GET', 'HEAD'].includes(method)) {
-          if (['/', '/signin', '/account', '/admin', '/admin/'].includes(path)) {
+          if (['/', '/signin', '/account'].includes(path) || isAdminPage) {
             return protect(await env.ASSETS.fetch(new Request(origin + '/saas.html', { method })));
           }
           if (path === '/index.html' || path.startsWith('/.well-known/')) throw notFound();
@@ -253,7 +297,7 @@ export function createSaasWorker() {
       } catch (failure) {
         const status = failure instanceof z.ZodError ? 400 : (failure.status || 500);
         if (status === 500) console.error('IdeaPress SaaS request failed:', failure);
-        return json({ error: status === 400 ? 'ورودی نامعتبر است.' : status >= 500 ? 'سرویس موقتاً در دسترس نیست.' : failure.message }, status);
+        return json({ error: status === 400 ? 'ورودی نامعتبر است.' : status >= 500 ? 'سرویس موقتاً در دسترس نیست.' : failure.message, code: status }, status);
       }
     },
     async scheduled(_event, env, ctx) {

@@ -40,7 +40,9 @@ async function choose(selector,label){
  const trigger=page.locator(selector+' + .choice [role=combobox]');
  await trigger.click();
  const listId=await trigger.getAttribute('aria-controls');
- await page.locator('#'+listId).getByRole('option',{name:label,exact:true}).click();
+ const option=page.locator('#'+listId).getByRole('option',{name:label,exact:true});
+ await option.waitFor({state:'visible',timeout:5000});
+ await option.click();
 }
 async function nav(view,selector){await page.locator('[data-view="'+view+'"].nav').click();await page.locator(selector).first().waitFor();}
 try{
@@ -48,30 +50,31 @@ try{
  await page.locator('#login').waitFor();
  await capture('01-login');
  const loginLanguage=page.locator('#login [data-language-picker]');
+ const pickLanguage=async(select,value)=>{await select.evaluate((node,code)=>{node.value=code;node.dispatchEvent(new Event('change',{bubbles:true}));},value);};
  assert.equal(await loginLanguage.locator('option').count(),21);
- await loginLanguage.selectOption('es');
+ await pickLanguage(loginLanguage,'es');
  await page.getByRole('heading',{name:'Iniciar sesión en IdeaPress'}).waitFor();
  assert.equal(await page.locator('html').getAttribute('dir'),'ltr');
  await page.reload();
  assert.equal(await page.locator('html').getAttribute('lang'),'es');
- await loginLanguage.selectOption('ar');
+ await pickLanguage(loginLanguage,'ar');
  await page.getByRole('heading',{name:'تسجيل الدخول إلى IdeaPress'}).waitFor();
  assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
- await loginLanguage.selectOption('fa');
+ await pickLanguage(loginLanguage,'fa');
  await page.getByRole('heading',{name:'ورود به IdeaPress'}).waitFor();
  await page.locator('.login-guide').click();
  await page.locator('#public-guide .guide-search').fill('سهمیه');
  assert.ok(await page.locator('#public-guide [data-chapter=usage]').isVisible(),'Guide is readable without signing in');
  await page.getByRole('link',{name:'بازگشت به ورود'}).click();
- await page.locator('#password').fill('test-owner-passphrase');await page.locator('#login-form button').click();await page.locator('#workspace').waitFor({state:'visible'});await page.getByRole('heading',{name:'نشانی اتصال مشترک'}).waitFor();
+ await page.locator('#password').fill('test-owner-passphrase');await page.locator('#login-form button[type=submit]').click();await page.locator('#workspace').waitFor({state:'visible'});await page.getByRole('heading',{name:'نشانی اتصال مشترک'}).waitFor();
  const workspaceLanguage=page.locator('#workspace [data-language-picker]');
- await workspaceLanguage.selectOption('es');
+ await pickLanguage(workspaceLanguage,'es');
  await page.getByRole('heading',{name:'Shared MCP endpoint'}).waitFor();
  const ltrChoice=page.locator('#site-select + .choice [role=combobox]');
  await ltrChoice.click();
  await page.locator('.choice-menu:visible').waitFor();
  await page.keyboard.press('Escape');
- await workspaceLanguage.selectOption('fa');
+ await pickLanguage(workspaceLanguage,'fa');
  await page.getByRole('heading',{name:'نشانی اتصال مشترک'}).waitFor();
  await capture('02-connection');
  const siteChoice=page.locator('#site-select + .choice [role=combobox]');

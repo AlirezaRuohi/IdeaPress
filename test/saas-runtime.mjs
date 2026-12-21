@@ -11,6 +11,8 @@ import { strFromU8, unzipSync } from 'fflate';
 import { checkBrowser } from './saas-browser.mjs';
 
 const base = 'https://ideapress.example';
+const adminPath = '/manage-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+const adminApi = path => adminPath + '/api' + path;
 const adminPassword = 'test-administrator-password-dedicated';
 const ownerPassword = 'test-owner-passphrase-longer';
 const accountDir = mkdtempSync(join(tmpdir(), 'ideapress-saas-'));
@@ -24,7 +26,7 @@ const options = {
   modules: true, script: bundle.outputFiles[0].text, compatibilityDate: '2026-07-01',
   compatibilityFlags: ['nodejs_compat'], d1Databases: { ACCOUNTS: 'ideapress-saas-test' }, d1Persist: accountDir,
   durableObjects: { WORKSPACES: { className: 'IdeaPressWorkspace', useSQLite: true } }, durableObjectsPersist: accountDir,
-  bindings: { PUBLIC_URL: base, SAAS_ADMIN_PASSWORD: adminPassword, ENCRYPTION_KEY: 'a'.repeat(64) },
+  bindings: { PUBLIC_URL: base, SAAS_ADMIN_PASSWORD: adminPassword, SAAS_ADMIN_PATH: adminPath, ENCRYPTION_KEY: 'a'.repeat(64) },
   serviceBindings: { ASSETS: async request => {
     const path = new URL(request.url).pathname;
     // Match Cloudflare Static Assets' canonical handling: /index.html redirects
@@ -83,7 +85,7 @@ async function connect(account, host, admin) {
   const blockedConnection = await submit(route + 'api/connections', account.cookie, { site_url: url });
   assert.equal(blockedConnection.status, 303, 'Workspace APIs remain blocked until a domain is approved');
   assert.equal(new URL(blockedConnection.headers.get('location')).pathname, '/account');
-  await value(await submit('/admin/api/users/' + account.id + '/domains', admin, { host, status: 'approved' }, 'PUT'));
+  await value(await submit(adminApi('/users/') + account.id + '/domains', admin, { host, status: 'approved' }, 'PUT'));
   const pending = await value(await submit(route + 'api/connections', account.cookie, { site_url: url, access: 'read' }));
   assert.equal(pending.phase, 'authorization', JSON.stringify(pending));
   const approval = new URL(pending.authorization_url);
@@ -139,16 +141,22 @@ try {
   const db = await runtime.getD1Database('ACCOUNTS');
   const migration = readFileSync('cloudflare/saas-migrations/0001_accounts.sql', 'utf8');
   await db.batch(migration.split(';').map(sql => sql.trim()).filter(Boolean).map(sql => db.prepare(sql)));
-  assert.match(await (await call('/')).text(), /ساخت حساب/);
+  assert.equal((await call('/admin')).status, 404, 'The predictable legacy admin URL is not an alias');
+  assert.equal((await call('/admin/api/session')).status, 404, 'The predictable legacy admin API is disabled');
+  assert.equal((await call(adminPath)).status, 200, 'The configured private admin route serves the admin app');
+  assert.equal((await call(adminApi('/session'))).status, 200, 'The private admin API is reachable at the configured route');
+  const landing = await (await call('/')).text();
+  assert.match(landing, /data-i18n="authHeadingRegister"/);
+  assert.match(landing, /id="workspace-link"/);
 
   // The missing optional admin credential must not take public health or user signup offline.
   const isolated = await new Miniflare({ ...options, d1Persist: noAdminDir, durableObjectsPersist: noAdminDir, bindings: {
-    PUBLIC_URL: base, ENCRYPTION_KEY: 'a'.repeat(64)
+    PUBLIC_URL: base, SAAS_ADMIN_PATH: adminPath, ENCRYPTION_KEY: 'a'.repeat(64)
   } });
   try {
     const health = await isolated.dispatchFetch(base + '/health');
     assert.equal(health.status, 200);
-    const unavailableAdmin = await isolated.dispatchFetch(base + '/admin/api/login', {
+    const unavailableAdmin = await isolated.dispatchFetch(base + adminApi('/login'), {
       method: 'POST', headers: { origin: base, 'content-type': 'application/json' },
       body: JSON.stringify({ password: 'a-long-enough-admin-password' })
     });
@@ -161,7 +169,8 @@ try {
   const lockedLanding = await call(alice.workspace, { cookie: alice.cookie });
   assert.equal(lockedLanding.status, 303, 'An owner without an approved domain cannot open the tenant dashboard');
   assert.equal(new URL(lockedLanding.headers.get('location')).pathname, '/account');
-  assert.equal(new URL(lockedLanding.headers.get('location')).searchParams.get('domain_status'), 'pending');
+  assert.equal(new URL(lockedLanding.headers.get('location')).searchParams.get('domain_status'), 'none',
+    'An account without any domain request is told to register one first');
   const anonymousLanding = await call(alice.workspace);
   assert.equal(anonymousLanding.status, 303, 'Anonymous tenant visitors still go through sign-in');
   const lockedTenantApi = await call(alice.workspace + 'api/sites', { cookie: alice.cookie });
@@ -169,14 +178,14 @@ try {
   const workspaceEntry = await call('/workspace', { cookie: alice.cookie });
   assert.equal(workspaceEntry.status, 303);
   assert.equal(new URL(workspaceEntry.headers.get('location')).pathname, '/account');
-  assert.equal(new URL(workspaceEntry.headers.get('location')).searchParams.get('domain_status'), 'pending');
+  assert.equal(new URL(workspaceEntry.headers.get('location')).searchParams.get('domain_status'), 'none');
   const anonymousWorkspaceEntry = await call('/workspace');
   assert.equal(anonymousWorkspaceEntry.status, 303);
   assert.equal(new URL(anonymousWorkspaceEntry.headers.get('location')).pathname, '/signin');
   assert.notEqual(alice.id, bob.id);
   const duplicate = await submit('/account/register', null, { name: 'Duplicate', email: 'ALICE@EXAMPLE.COM', password: ownerPassword });
   assert.equal(duplicate.status, 409);
-  assert.equal((await call('/admin/api/users', { cookie: alice.cookie })).status, 403);
+  assert.equal((await call(adminApi('/users'), { cookie: alice.cookie })).status, 403);
   assert.equal((await call(alice.workspace + 'api/sites', { cookie: bob.cookie })).status, 403, 'An unrelated account cannot reach a workspace before domain approval');
   assert.equal((await call(alice.workspace, { cookie: bob.cookie })).status, 403, 'A different signed-in account is forbidden from another tenant workspace');
   assert.equal((await call(alice.workspace)).status, 303);
@@ -190,10 +199,10 @@ try {
     assert.match(hash, /^[a-f0-9]{64}$/);
   }
 
-  const adminLogin = await submit('/admin/api/login', null, { password: adminPassword });
+  const adminLogin = await submit(adminApi('/login'), null, { password: adminPassword });
   await value(adminLogin);
   const admin = session(adminLogin);
-  const list = await value(await call('/admin/api/users?q=alice', { cookie: admin }));
+  const list = await value(await call(adminApi('/users?q=alice'), { cookie: admin }));
   assert.equal(list.items.length, 1);
   assert.equal(list.stats.active, 2);
   assert(!JSON.stringify(list).includes('password_hash'));
@@ -232,24 +241,58 @@ try {
     headers: { authorization: 'Bearer ' + access }, data: { jsonrpc: '2.0', method: 'initialize' } });
   assert.equal((await tokenRequest(bob.workspace)).status, 401);
 
-  await value(await submit('/admin/api/users/' + alice.id + '/status', admin, { status: 'suspended' }, 'PUT'));
+  await value(await submit(adminApi('/users/') + alice.id + '/status', admin, { status: 'suspended' }, 'PUT'));
   assert.equal((await tokenRequest(alice.workspace)).status, 404);
   assert.equal((await value(await call('/account/me', { cookie: alice.cookie }))).user, null);
   assert.equal((await submit('/account/login', null, { email: alice.email, password: ownerPassword })).status, 401);
   assert.equal((await call(bob.workspace + 'api/sites', { cookie: bob.cookie })).status, 200);
-  await value(await submit('/admin/api/users/' + alice.id + '/status', admin, { status: 'active' }, 'PUT'));
+  await value(await submit(adminApi('/users/') + alice.id + '/status', admin, { status: 'active' }, 'PUT'));
   assert.equal((await tokenRequest(alice.workspace)).status, 401, 'Old MCP grants stay invalid after reactivation');
   const again = await submit('/account/login', null, { email: alice.email, password: ownerPassword });
   await value(again);
   assert.equal((await call(alice.workspace + 'api/sites', { cookie: session(again) })).status, 200);
-  const logs = await value(await call('/admin/api/users/' + alice.id, { cookie: admin }));
+  const logs = await value(await call(adminApi('/users/') + alice.id, { cookie: admin }));
   assert.deepEqual(logs.events.map(item => item.action), ['active', 'suspended', 'domain_approved']);
+
+  // Account security: a wrong current password is refused, a change rotates the hash and
+  // invalidates every other device, and account deletion needs the password.
+  const wrongChange = await submit('/account/password', alice.cookie, { current: 'wrong-current-passphrase', password: 'new-owner-passphrase-longer' });
+  assert.equal(wrongChange.status, 403);
+  const oldSession = alice.cookie;
+  const secondLogin = await submit('/account/login', null, { email: alice.email, password: ownerPassword });
+  await value(secondLogin);
+  const secondDevice = session(secondLogin);
+  const changed = await submit('/account/password', secondDevice, { current: ownerPassword, password: 'new-owner-passphrase-longer' });
+  await value(changed);
+  assert.equal((await value(await call('/account/me', { cookie: session(changed) }))).user.email, alice.email,
+    'The device that changed the password keeps a fresh session');
+  assert.equal((await value(await call('/account/me', { cookie: oldSession }))).user, null,
+    'Other devices are signed out after a password change');
+  assert.equal((await submit('/account/login', null, { email: alice.email, password: ownerPassword })).status, 401);
+  const relogin = await submit('/account/login', null, { email: alice.email, password: 'new-owner-passphrase-longer' });
+  await value(relogin);
+  const thirdLogin = await submit('/account/login', null, { email: alice.email, password: 'new-owner-passphrase-longer' });
+  await value(thirdLogin);
+  const thirdDevice = session(thirdLogin);
+  await value(await submit('/account/sessions', session(relogin), {}, 'DELETE'));
+  assert.equal((await value(await call('/account/me', { cookie: thirdDevice }))).user, null,
+    'Sign out everywhere ends every owner session');
+  const freshLogin = await submit('/account/login', null, { email: alice.email, password: 'new-owner-passphrase-longer' });
+  await value(freshLogin);
+  const fresh = session(freshLogin);
+  const wrongDelete = await submit('/account', fresh, { password: ownerPassword }, 'DELETE');
+  assert.equal(wrongDelete.status, 403);
+  await value(await submit('/account', fresh, { password: 'new-owner-passphrase-longer' }, 'DELETE'));
+  assert.equal((await submit('/account/login', null, { email: alice.email, password: 'new-owner-passphrase-longer' })).status, 401,
+    'A deleted account can no longer sign in');
+  const deleted = await db.prepare('SELECT count(*) AS n FROM saas_domains WHERE account_id=?').bind(alice.id).first();
+  assert.equal(deleted.n, 0, 'Deleting an account removes its domains');
 
   await runtime.dispose();
   runtime = new Miniflare(options);
   const saved = await value(await call(bob.workspace + 'api/sites', { cookie: bob.cookie }));
   assert.equal(saved[0].id, bobSite);
-  if (process.argv.includes('--browser')) await checkBrowser(runtime, base, adminPassword, ownerPassword);
+  if (process.argv.includes('--browser')) await checkBrowser(runtime, base, adminPassword, ownerPassword, adminPath);
   console.log('SAAS_RUNTIME_PASSED: signup, admin, domain review, Bridge, tenant isolation, real MCP OAuth, suspension/revocation, persistence');
 } finally {
   await runtime?.dispose();
