@@ -177,7 +177,7 @@ try {
   const duplicate = await submit('/account/register', null, { name: 'Duplicate', email: 'ALICE@EXAMPLE.COM', password: ownerPassword });
   assert.equal(duplicate.status, 409);
   assert.equal((await call('/admin/api/users', { cookie: alice.cookie })).status, 403);
-  assert.equal((await call(alice.workspace + 'api/sites', { cookie: bob.cookie })).status, 401);
+  assert.equal((await call(alice.workspace + 'api/sites', { cookie: bob.cookie })).status, 403, 'An unrelated account cannot reach a workspace before domain approval');
   assert.equal((await call(alice.workspace, { cookie: bob.cookie })).status, 403);
   assert.equal((await call(alice.workspace)).status, 303);
   const passwordRows = await db.prepare('SELECT password_hash FROM saas_accounts').all();
