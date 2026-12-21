@@ -126,9 +126,11 @@ function table(target, columns, rows, empty) {
 }
 
 function continueTo(workspace) {
+  // Signing up and signing in both land on the account page. Only a same-origin
+  // path that belongs to this very workspace is accepted from ?next.
   try {
     const next = new URL(params.get('next') || '', location.origin);
-    if (next.origin === location.origin && next.pathname === workspace) return next.href;
+    if (next.origin === location.origin && (next.pathname === workspace || next.pathname === workspace.replace(/\/$/, ''))) return next.href;
   } catch { /* Ignore invalid return paths. */ }
   const site = params.get('connect_site');
   return site ? '/account?' + new URLSearchParams({ connect_site: site }) : '/account';
@@ -154,6 +156,7 @@ function openOwnerAuth() {
   setMode(location.pathname !== '/signin');
   onForm('#owner-auth', async fields => {
     const { workspace } = await api(register ? '/account/register' : '/account/login', fields);
+    // Both paths end on /account: the account page is the entry point to the workspace.
     location.assign(continueTo(workspace));
   });
 }
@@ -167,24 +170,23 @@ function renderAccount(data) {
   $('#account-email').textContent = data.user.email;
   const workspaceButton = $('#workspace-link');
   const workspaceNote = $('#workspace-access-note');
-  let workspaceTarget = '';
-
-  const blockedReason = params.get('domain_status');
+  // The workspace of the signed-in owner is always reachable; a WordPress domain only
+  // decides which hostnames may be connected from inside it. A connect_site link is
+  // honoured only for an approved host and otherwise becomes a prefilled form value.
+  let workspaceTarget = data.workspace;
   let accountDomains = data.domains;
   const refreshWorkspaceAccess = domains => {
     accountDomains = domains;
     const approvedDomain = domains.find(item => item.status === 'approved');
     const pendingDomain = domains.some(item => item.status === 'pending');
     const rejectedDomain = domains.some(item => item.status === 'rejected');
-    workspaceButton.disabled = !approvedDomain;
-    workspaceTarget = '';
-
+    workspaceButton.disabled = false;
+    workspaceTarget = data.workspace;
     if (approvedDomain) {
-      workspaceTarget = data.workspace;
       workspaceNote.textContent = t('domainApprovedNote').replace('{host}', approvedDomain.host);
-    } else if (blockedReason === 'rejected' || rejectedDomain) {
+    } else if (rejectedDomain) {
       workspaceNote.textContent = t('domainRejectedNote');
-    } else if (blockedReason === 'pending' || pendingDomain) {
+    } else if (pendingDomain) {
       workspaceNote.textContent = t('domainPendingNote');
     } else {
       workspaceNote.textContent = t('domainNoneNote');
@@ -194,6 +196,7 @@ function renderAccount(data) {
   const domainRows = rows => table($('#account-domains'), [t('domainName'), t('statusFilter'), t('adminTableJoined')],
     rows.map(item => [element('bdi', item.host), badge(item.status), date(item.created)]), t('adminNoDomains'));
   domainRows(data.domains);
+  refreshWorkspaceAccess(data.domains);
   const site = params.get('connect_site');
   if (site) {
     try {
@@ -203,9 +206,8 @@ function renderAccount(data) {
       else $('#request-domain [name=host]').value = url.hostname;
     } catch { /* The owner can input the domain manually. */ }
   }
-  refreshWorkspaceAccess(data.domains);
-  // An approval made by the admin in another tab must enable the workspace button
-  // without a manual reload.
+  // An approval made by the admin in another tab must update the domain list and its
+  // note without a manual reload.
   const syncDomains = async () => {
     if (document.visibilityState === 'hidden' || !document.body.contains(workspaceButton)) return;
     try {

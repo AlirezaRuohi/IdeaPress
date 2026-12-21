@@ -34,8 +34,8 @@ export async function checkBrowser(runtime, origin, adminPassword, ownerPassword
     await page.getByRole('button', { name: 'درخواست بررسی' }).click();
     await page.getByText('browser.example.com', { exact: true }).waitFor();
     const workspaceButton = page.getByRole('button', { name: 'ورود به فضای کاری' });
-    assert(await workspaceButton.isDisabled(), 'Workspace entry stays disabled while the domain is awaiting review');
-    await page.getByText('درخواست دامنه در انتظار بررسی مدیر است. پس از تأیید، دکمهٔ ورود فعال می‌شود.', { exact: true }).waitFor();
+    assert(!await workspaceButton.isDisabled(), 'The owner can open their workspace while a domain is awaiting review');
+    await page.getByText('درخواست بررسی دامنه در انتظار مدیر است. می‌توانی همین حالا وارد فضای کاری شوی و پس از تأیید، وردپرس را متصل کنی.', { exact: true }).waitFor();
     assert(await page.getByRole('button', { name: 'خروج از همهٔ دستگاه‌ها' }).isVisible(), 'Account security actions are visible');
     await page.getByRole('button', { name: 'حذف حساب' }).click();
     const deleteDialog = page.locator('#delete-dialog');
@@ -46,8 +46,9 @@ export async function checkBrowser(runtime, origin, adminPassword, ownerPassword
       headers: { cookie: (await context.cookies(origin)).map(item => item.name + '=' + item.value).join('; ') },
       redirect: 'manual'
     });
-    assert.equal(blockedEntry.status, 303, 'Direct workspace entry is blocked before domain approval');
-    assert.equal(new URL(blockedEntry.headers.get('location')).pathname, '/account');
+    assert.equal(blockedEntry.status, 303, 'Direct workspace entry redirects the signed-in owner');
+    assert.match(new URL(blockedEntry.headers.get('location')).pathname, /^\/w\/[0-9a-f-]{36}\/$/,
+      'Direct workspace entry lands in the owner workspace before domain approval');
 
     await page.goto(origin + adminPath);
     await page.getByLabel('رمز مدیریت', { exact: true }).fill(adminPassword);
