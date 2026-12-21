@@ -5,6 +5,7 @@ import { readFileSync, mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const base = 'https://ideapress.example';
+const adminPath = '/manage-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
 const adminPassword = 'test-administrator-password-dedicated';
 const ownerPassword = 'test-owner-passphrase-longer';
 const bundle = await build({ entryPoints: ['cloudflare/saas-worker.js'], bundle: true, keepNames: true, format: 'esm',
@@ -13,7 +14,7 @@ const runtime = new Miniflare({
   modules: true, script: bundle.outputFiles[0].text, compatibilityDate: '2026-07-01',
   compatibilityFlags: ['nodejs_compat'], d1Databases: { ACCOUNTS: 'ideapress-preview' },
   durableObjects: { WORKSPACES: { className: 'IdeaPressWorkspace', useSQLite: true } },
-  bindings: { PUBLIC_URL: base, SAAS_ADMIN_PASSWORD: adminPassword, ENCRYPTION_KEY: 'a'.repeat(64) },
+  bindings: { PUBLIC_URL: base, SAAS_ADMIN_PASSWORD: adminPassword, SAAS_ADMIN_PATH: adminPath, ENCRYPTION_KEY: 'a'.repeat(64) },
   serviceBindings: { ASSETS: async request => {
     const path = new URL(request.url).pathname;
     const assetPath = path === '/' ? '/index.html' : path;
@@ -59,7 +60,7 @@ await page.getByRole('button', { name: 'درخواست بررسی' }).click();
 await page.getByText('preview.example.com', { exact: true }).waitFor();
 await shot('03-account-pending');
 
-await page.goto(base + '/admin');
+await page.goto(base + adminPath);
 await page.getByLabel('رمز مدیریت', { exact: true }).fill(adminPassword);
 await page.getByRole('button', { name: 'ورود', exact: true }).click();
 await page.locator('#pending-domains tr').first().waitFor();
@@ -78,7 +79,7 @@ await page.getByRole('heading', { name: 'حساب کاربری' }).waitFor();
 await shot('06-account-approved');
 await page.setViewportSize({ width: 390, height: 844 });
 await shot('07-account-mobile');
-await page.goto(base + '/admin');
+await page.goto(base + adminPath);
 await page.locator('#admin-stats').waitFor();
 await shot('08-admin-mobile');
 await page.locator('[data-language-picker]').evaluate(select => { select.value = 'en'; select.dispatchEvent(new Event('change', { bubbles: true })); });

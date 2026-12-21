@@ -11,7 +11,8 @@ import { createAccounts } from './saas-accounts.js';
 const uuid = '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}';
 const tenantPattern = new RegExp('^/w/(' + uuid + ')(/.*)?$');
 const discoveryPattern = new RegExp('^/(\\.well-known/oauth-(?:authorization-server|protected-resource))/w/(' + uuid + ')(/mcp)?$');
-const profilePattern = new RegExp('^/admin/api/users/(' + uuid + ')(?:/(status|domains))?$');
+const adminPathPattern = /^\/manage-[a-f0-9]{64}$/;
+const configuredAdminPath = value => typeof value === 'string' && adminPathPattern.test(value) ? value : null;
 const credentials = z.object({ email: z.email().max(254).transform(v => v.toLowerCase()), password: z.string().min(12).max(200) }).strict();
 const registration = credentials.extend({ name: z.string().trim().min(1).max(80) });
 const domains = z.object({ host: z.string().trim().min(1).max(253) }).strict();
@@ -105,6 +106,13 @@ export function createSaasWorker() {
         const adminToken = cookie(request, 'ideapress_admin');
         const ownerToken = cookie(request, 'ideapress_account');
         const ip = request.headers.get('cf-connecting-ip') || 'local';
+        const adminPath = configuredAdminPath(env.SAAS_ADMIN_PATH);
+        const adminApiPrefix = adminPath ? `${adminPath}/api/` : null;
+        const isAdminApi = !!adminApiPrefix && path.startsWith(adminApiPrefix);
+        const isAdminPage = !!adminPath && (path === adminPath || path === `${adminPath}/`);
+        const profilePrefix = adminApiPrefix ? `${adminApiPrefix}users/` : null;
+        // Never retain the predictable legacy management URL as an alias.
+        if (path === '/admin' || path === '/admin/' || path.startsWith('/admin/api/')) throw notFound();
 
         // Resolve the current user's workspace from the authenticated account session.
         // The dashboard entry must not depend on a client-supplied workspace URL.
@@ -159,7 +167,7 @@ export function createSaasWorker() {
         const accountApi = path === '/account'
           ? !['GET', 'HEAD'].includes(method)
           : path.startsWith('/account/');
-        if (accountApi || path.startsWith('/admin/api/')) {
+        if (accountApi || isAdminApi) {
           if (!['GET', 'HEAD'].includes(method) && request.headers.get('origin') !== origin) throw denied();
 
           if (path === '/account/register' && method === 'POST') {
@@ -226,7 +234,7 @@ export function createSaasWorker() {
             return json({ ok: true }, 200, { 'set-cookie': cookieHeader('ideapress_account', '', '/', 0, secure) });
           }
 
-          if (path === '/admin/api/login' && method === 'POST') {
+          if (adminApiPrefix && path === adminApiPrefix + 'login' && method === 'POST') {
             if ((env.SAAS_ADMIN_PASSWORD?.length || 0) < 20) {
               throw error('ورود مدیر هنوز پیکربندی نشده است.', 503);
             }
@@ -235,26 +243,27 @@ export function createSaasWorker() {
             if (!equal(digest(password), digest(env.SAAS_ADMIN_PASSWORD))) throw error('رمز مدیریت نادرست است.', 401);
             if (adminToken) await accounts.logout(adminToken);
             return json({ ok: true }, 200, {
-              'set-cookie': cookieHeader('ideapress_admin', await accounts.session('admin'), '/admin', 7200, secure)
+              'set-cookie': cookieHeader('ideapress_admin', await accounts.session('admin'), adminPath, 7200, secure)
             });
           }
-          if (!path.startsWith('/admin/api/')) throw notFound();
+          if (!isAdminApi || !adminPath) throw notFound();
           const admin = await accounts.admin(adminToken);
-          if (path === '/admin/api/session' && method === 'GET') return json({ admin });
+          if (path === adminApiPrefix + 'session' && method === 'GET') return json({ admin });
           if (!admin) throw denied();
-          if (path === '/admin/api/logout' && method === 'POST') {
+          if (path === adminApiPrefix + 'logout' && method === 'POST') {
             await accounts.logout(adminToken);
-            return json({ ok: true }, 200, { 'set-cookie': cookieHeader('ideapress_admin', '', '/admin', 0, secure) });
+            return json({ ok: true }, 200, { 'set-cookie': cookieHeader('ideapress_admin', '', adminPath, 0, secure) });
           }
-          if (path === '/admin/api/users' && method === 'GET') {
+          if (path === adminApiPrefix + 'users' && method === 'GET') {
             const status = z.enum(['', 'active', 'suspended']).parse(searchParams.get('status') || '');
             const page = pageInput.parse(searchParams.get('page') || 1);
             return json(await accounts.users({ q: (searchParams.get('q') || '').trim().slice(0, 100), page, status }));
           }
-          if (path === '/admin/api/domains' && method === 'GET') {
+          if (path === adminApiPrefix + 'domains' && method === 'GET') {
             return json({ items: await accounts.pendingDomains(pageInput.parse(searchParams.get('page') || 1)) });
           }
-          const profile = profilePattern.exec(path);
+          const profile = profilePrefix && path.startsWith(profilePrefix)
+            ? new RegExp('^(' + uuid + ')(?:/(status|domains))?
           if (profile) {
             const [, id, action] = profile;
             if (!action && method === 'GET') {
@@ -277,7 +286,107 @@ export function createSaasWorker() {
         }
 
         if (['GET', 'HEAD'].includes(method)) {
-          if (['/', '/signin', '/account', '/admin', '/admin/'].includes(path)) {
+          if (['/', '/signin', '/account'].includes(path) || isAdminPage) {
+            return protect(await env.ASSETS.fetch(new Request(origin + '/saas.html', { method })));
+          }
+          if (path === '/index.html' || path.startsWith('/.well-known/')) throw notFound();
+          return await env.ASSETS.fetch(request);
+        }
+        throw notFound();
+      } catch (failure) {
+        const status = failure instanceof z.ZodError ? 400 : (failure.status || 500);
+        if (status === 500) console.error('IdeaPress SaaS request failed:', failure);
+        return json({ error: status === 400 ? 'ورودی نامعتبر است.' : status >= 500 ? 'سرویس موقتاً در دسترس نیست.' : failure.message, code: status }, status);
+      }
+    },
+    async scheduled(_event, env, ctx) {
+      ctx.waitUntil(createAccounts(env.ACCOUNTS, env.ENCRYPTION_KEY).cleanup());
+    },
+    async queue(batch, env) {
+      const accounts = createAccounts(env.ACCOUNTS, env.ENCRYPTION_KEY);
+      for (const message of batch.messages) {
+        const id = message.body?.account_id;
+        if (typeof id !== 'string' || !tenantPattern.test('/w/' + id)) { message.ack(); continue; }
+        const workspace = routing(await accounts.routing(id), id, env.PUBLIC_URL);
+        if (workspace) await workspaceNamespace(env).getByName(id).step(message.body.job_id, workspace);
+        message.ack();
+      }
+    }
+  };
+}
+
+export class IdeaPressWorkspace extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.db = workspaceDatabase(ctx.storage);
+    this.runtime = createWorker();
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS workspace_auth (id INTEGER PRIMARY KEY, epoch INTEGER NOT NULL)');
+  }
+
+  #prepare(workspace) {
+    const storage = this.ctx.storage;
+    storage.transactionSync(() => {
+      const row = storage.sql.exec('SELECT epoch FROM workspace_auth WHERE id=1').toArray()[0];
+      if (row && row.epoch > workspace.epoch) throw denied();
+      if (!row || row.epoch < workspace.epoch) {
+        storage.sql.exec('DELETE FROM oauth_pending; DELETE FROM oauth_codes; DELETE FROM oauth_tokens;');
+        storage.sql.exec('INSERT INTO workspace_auth VALUES (1,?) ON CONFLICT(id) DO UPDATE SET epoch=excluded.epoch', workspace.epoch);
+      }
+    });
+    const env = this.env;
+    return {
+      DB: this.db, ASSETS: env.ASSETS,
+      ENCRYPTION_KEY: createHmac('sha256', env.ENCRYPTION_KEY).update('ideapress-workspace:' + workspace.id).digest('hex'),
+      WP_ALLOWED_HOSTS: workspace.hosts.join(','),
+      BROWSER: env.BROWSER, PAGESPEED_API_KEY: env.PAGESPEED_API_KEY,
+      JOBS: env.JOBS && { send: body => env.JOBS.send({ ...body, account_id: workspace.id }) },
+      QUOTA_REQUESTS_DAILY: '2000', QUOTA_D1_WRITES_DAILY: '20000', QUOTA_D1_READS_DAILY: '800000',
+      QUOTA_BROWSER_MS_DAILY: '60000', QUOTA_QUEUE_OPS_DAILY: '250', QUOTA_D1_STORAGE_BYTES: '20000000'
+    };
+  }
+
+  async serve(request, workspace) {
+    const config = this.#prepare(workspace);
+    if (await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + 24 * 60 * 60 * 1000);
+    return this.runtime.fetch(request, config, this.ctx, workspace);
+  }
+
+  async step(jobId, workspace) {
+    const config = this.#prepare(workspace);
+    await this.runtime.queue({ messages: [{ body: { job_id: jobId }, ack() {} }] }, config, workspace);
+  }
+
+  async alarm() {
+    await createD1Store(this.db, this.env.ENCRYPTION_KEY).cleanup();
+  }
+}
+
+export default createSaasWorker();
+).exec(path.slice(profilePrefix.length))
+            : null;
+          if (profile) {
+            const [, id, action] = profile;
+            if (!action && method === 'GET') {
+              const detail = await accounts.detail(id);
+              if (!detail) throw notFound();
+              return json(detail);
+            }
+            if (action === 'status' && method === 'PUT') {
+              const { status } = await input(request, statusInput);
+              if (!await accounts.setStatus(id, status)) throw notFound();
+              return json({ ok: true });
+            }
+            if (action === 'domains' && method === 'PUT') {
+              const update = await input(request, domainReview);
+              if (!await accounts.reviewDomain(id, domainName(update.host), update.status, update.add === true)) throw notFound();
+              return json({ ok: true });
+            }
+          }
+          throw notFound();
+        }
+
+        if (['GET', 'HEAD'].includes(method)) {
+          if (['/', '/signin', '/account'].includes(path) || isAdminPage) {
             return protect(await env.ASSETS.fetch(new Request(origin + '/saas.html', { method })));
           }
           if (path === '/index.html' || path.startsWith('/.well-known/')) throw notFound();

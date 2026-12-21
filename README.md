@@ -31,7 +31,7 @@ Worker شخصی `ideapress-mcp` برای یک مالک با چند سایت و �
 
 ## نسخهٔ SaaS
 
-IdeaPress حالت SaaS جداگانه‌ای برای ثبت‌نام، فضاهای کاریِ مستقل و مدیریت کاربران و دامنه‌ها دارد. [ورود و ثبت‌نام کاربران](https://ideapress-saas.xxwph2qcxa-11yoma.workers.dev/) · [پنل مدیر](https://ideapress-saas.xxwph2qcxa-11yoma.workers.dev/admin) · [راهنمای SaaS روی Cloudflare](docs/SAAS.fa.md)
+IdeaPress حالت SaaS جداگانه‌ای برای ثبت‌نام، فضاهای کاریِ مستقل و مدیریت کاربران و دامنه‌ها دارد. [ورود و ثبت‌نام کاربران](https://ideapress-saas.xxwph2qcxa-11yoma.workers.dev/) · [راهنمای پیکربندی مسیر محرمانهٔ مدیر](docs/SAAS.fa.md) · [راهنمای SaaS روی Cloudflare](docs/SAAS.fa.md)
 
 ## اجرا روی Cloudflare
 
