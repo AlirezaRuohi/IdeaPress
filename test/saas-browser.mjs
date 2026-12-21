@@ -28,10 +28,13 @@ export async function checkBrowser(runtime, origin, adminPassword, ownerPassword
     await page.getByLabel('نام دامنه', { exact: true }).fill('browser.example.com');
     await page.getByRole('button', { name: 'درخواست بررسی' }).click();
     await page.getByText('browser.example.com', { exact: true }).waitFor();
-    const workspace = await page.getByRole('link', { name: 'ورود به فضای کاری' }).getAttribute('href');
+    const workspaceEntry = await page.getByRole('link', { name: 'ورود به فضای کاری' }).getAttribute('href');
+    assert.equal(workspaceEntry, '/workspace');
     await page.getByRole('link', { name: 'ورود به فضای کاری' }).click();
     await page.locator('#workspace').waitFor({ state: 'visible' });
     await page.getByRole('heading', { name: 'نشانی اتصال مشترک' }).waitFor();
+    const workspace = new URL(page.url()).pathname;
+    assert.match(workspace, /^\\/w\\/[0-9a-f-]{36}\\/$/);
     assert.equal(new URL(await page.locator('#mcp-endpoint').innerText()).pathname, workspace + 'mcp');
 
     await page.goto(origin + '/admin');
