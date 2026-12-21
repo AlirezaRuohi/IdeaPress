@@ -55,7 +55,8 @@ export async function checkBrowser(runtime, origin, adminPassword, ownerPassword
     assert.equal(await approvedWorkspaceButton.isDisabled(), false, 'Workspace entry becomes enabled after domain approval');
     const entryResponsePromise = page.waitForResponse(response => {
       const pathname = new URL(response.url()).pathname;
-      return /^\\/w\\/[0-9a-f-]{36}\\/$/.test(pathname);
+      const parts = pathname.split('/').filter(Boolean);
+      return parts.length === 2 && parts[0] === 'w' && /^[0-9a-f-]{36}$/.test(parts[1]) && pathname.endsWith('/');
     });
     await approvedWorkspaceButton.click({ noWaitAfter: true });
     const entryResponse = await entryResponsePromise;
