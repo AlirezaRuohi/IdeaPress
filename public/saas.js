@@ -149,7 +149,7 @@ function renderAccount(data) {
     location.assign('/signin');
   }));
   $('#account-email').textContent = data.user.email;
-  $('#workspace-link').href = data.workspace;
+  $('#workspace-link').href = '/workspace';
   const domainRows = rows => table($('#account-domains'), ['دامنه', 'وضعیت', 'تاریخ'],
     rows.map(item => [element('bdi', item.host), badge(item.status), date(item.created)]), 'هنوز دامنه‌ای ثبت نشده است.');
   domainRows(data.domains);
