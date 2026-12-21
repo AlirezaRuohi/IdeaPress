@@ -152,6 +152,12 @@ try {
   assert.equal((await call('/account/register', { method: 'POST', origin: 'https://unrelated.example.com', data: {} })).status, 403);
   const alice = await signup('کاربر اول', 'alice@example.com');
   const bob = await signup('کاربر دوم', 'bob@example.com');
+  const workspaceEntry = await call('/workspace', { cookie: alice.cookie });
+  assert.equal(workspaceEntry.status, 303);
+  assert.equal(new URL(workspaceEntry.headers.get('location')).pathname, alice.workspace);
+  const anonymousWorkspaceEntry = await call('/workspace');
+  assert.equal(anonymousWorkspaceEntry.status, 303);
+  assert.equal(new URL(anonymousWorkspaceEntry.headers.get('location')).pathname, '/signin');
   assert.notEqual(alice.id, bob.id);
   const duplicate = await submit('/account/register', null, { name: 'Duplicate', email: 'ALICE@EXAMPLE.COM', password: ownerPassword });
   assert.equal(duplicate.status, 409);
