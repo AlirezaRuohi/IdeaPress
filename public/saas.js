@@ -149,7 +149,29 @@ function renderAccount(data) {
     location.assign('/signin');
   }));
   $('#account-email').textContent = data.user.email;
-  $('#workspace-link').href = '/workspace';
+  const workspaceButton = $('#workspace-link');
+  const workspaceNote = $('#workspace-access-note');
+  let workspaceTarget = '';
+
+  const refreshWorkspaceAccess = domains => {
+    const approvedDomain = domains.find(item => item.status === 'approved');
+    const pendingDomain = domains.some(item => item.status === 'pending');
+    const rejectedDomain = domains.some(item => item.status === 'rejected');
+    workspaceButton.disabled = !approvedDomain;
+    workspaceTarget = '';
+
+    if (approvedDomain) {
+      workspaceTarget = data.workspace;
+      workspaceNote.textContent = 'دامنهٔ ' + approvedDomain.host + ' تأیید شده است؛ اکنون می‌توانی وارد فضای کاری شوی.';
+    } else if (pendingDomain) {
+      workspaceNote.textContent = 'درخواست دامنه در انتظار بررسی مدیر است. پس از تأیید، دکمهٔ ورود فعال می‌شود.';
+    } else if (rejectedDomain) {
+      workspaceNote.textContent = 'دامنهٔ ثبت‌شده تأیید نشده است. دامنهٔ دیگری ثبت کن یا با مدیریت پیگیری کن.';
+    } else {
+      workspaceNote.textContent = 'ابتدا دامنهٔ وردپرسی خودت را ثبت کن. پس از تأیید حداقل یک دامنه توسط مدیر، دکمهٔ ورود فعال می‌شود.';
+    }
+  };
+
   const domainRows = rows => table($('#account-domains'), ['دامنه', 'وضعیت', 'تاریخ'],
     rows.map(item => [element('bdi', item.host), badge(item.status), date(item.created)]), 'هنوز دامنه‌ای ثبت نشده است.');
   domainRows(data.domains);
@@ -158,14 +180,29 @@ function renderAccount(data) {
     try {
       const url = new URL(site);
       const domain = data.domains.find(item => item.host === url.hostname && item.status === 'approved');
-      if (domain) $('#workspace-link').href = data.workspace + '?' + new URLSearchParams({ connect_site: url.href }) + '#sites';
+      if (domain) workspaceTarget = data.workspace + '?' + new URLSearchParams({ connect_site: url.href }) + '#sites';
       else $('#request-domain [name=host]').value = url.hostname;
     } catch { /* The owner can input the domain manually. */ }
   }
+  refreshWorkspaceAccess(data.domains);
+  if (site) {
+    try {
+      const url = new URL(site);
+      if (data.domains.some(item => item.host === url.hostname && item.status === 'approved')) {
+        workspaceTarget = data.workspace + '?' + new URLSearchParams({ connect_site: url.href }) + '#sites';
+      }
+    } catch { /* The owner can input the domain manually. */ }
+  }
+  workspaceButton.addEventListener('click', () => {
+    if (!workspaceButton.disabled && workspaceTarget) location.assign(workspaceTarget);
+  });
+
   onForm('#request-domain', async (fields, form) => {
     await api('/account/domains', fields);
     form.reset();
-    domainRows((await api('/account/me')).domains);
+    const account = await api('/account/me');
+    domainRows(account.domains);
+    refreshWorkspaceAccess(account.domains);
     notice('درخواست بررسی دامنه ثبت شد.');
   });
 }
