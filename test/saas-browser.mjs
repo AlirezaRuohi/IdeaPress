@@ -5,13 +5,18 @@ export async function checkBrowser(runtime, origin, adminPassword, ownerPassword
   const browser = await chromium.launch({ headless: true,
     ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
   const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
+  const workspaceTrace = [];
   try {
     await context.route(origin + '/**', async route => {
       const request = route.request();
+      const headers = await request.allHeaders();
       const response = await runtime.dispatchFetch(request.url(), {
-        method: request.method(), headers: await request.allHeaders(), body: request.postDataBuffer(),
-        redirect: 'manual'
+        method: request.method(), headers, body: request.postDataBuffer(), redirect: 'manual'
       });
+      const pathname = new URL(request.url()).pathname;
+      if (pathname === '/workspace' || pathname.startsWith('/w/')) {
+        workspaceTrace.push({ pathname, status: response.status, location: response.headers.get('location'), hasAccountCookie: Boolean(headers.cookie?.includes('ideapress_account=')) });
+      }
       await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers),
         body: Buffer.from(await response.arrayBuffer()) });
     });
@@ -28,10 +33,28 @@ export async function checkBrowser(runtime, origin, adminPassword, ownerPassword
     await page.getByLabel('نام دامنه', { exact: true }).fill('browser.example.com');
     await page.getByRole('button', { name: 'درخواست بررسی' }).click();
     await page.getByText('browser.example.com', { exact: true }).waitFor();
-    const workspace = await page.getByRole('link', { name: 'ورود به فضای کاری' }).getAttribute('href');
-    await page.getByRole('link', { name: 'ورود به فضای کاری' }).click();
+    const workspaceEntry = await page.getByRole('link', { name: 'ورود به فضای کاری' }).getAttribute('href');
+    assert.equal(workspaceEntry, '/workspace');
+    const entryResponsePromise = page.waitForResponse(response => new URL(response.url()).pathname === '/workspace');
+    await page.getByRole('link', { name: 'ورود به فضای کاری' }).click({ noWaitAfter: true });
+    const entryResponse = await entryResponsePromise;
+    assert.equal(entryResponse.status(), 303, JSON.stringify(workspaceTrace));
+    const destination = entryResponse.headers()['location'];
+    const workspaceUrl = new URL(destination);
+    assert.equal(workspaceUrl.origin, origin);
+    const destinationParts = workspaceUrl.pathname.split('/').filter(Boolean);
+    assert.equal(destinationParts[0], 'w');
+    assert.match(destinationParts[1] || '', /^[0-9a-f-]{36}$/);
+    assert.equal(workspaceUrl.pathname, `/w/${destinationParts[1]}/`);
+    // Miniflare's browser route fulfiller does not follow a fulfilled 303 navigation
+    // reliably; validate the server redirect above, then load its exact destination.
+    await page.goto(destination);
     await page.locator('#workspace').waitFor({ state: 'visible' });
     await page.getByRole('heading', { name: 'نشانی اتصال مشترک' }).waitFor();
+    const workspace = new URL(page.url()).pathname;
+    const workspaceId = workspace.split('/')[2];
+    assert.match(workspaceId, /^[0-9a-f-]{36}$/);
+    assert.equal(workspace, `/w/${workspaceId}/`);
     assert.equal(new URL(await page.locator('#mcp-endpoint').innerText()).pathname, workspace + 'mcp');
 
     await page.goto(origin + '/admin');
