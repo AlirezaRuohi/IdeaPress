@@ -503,14 +503,14 @@ export const localeData = {
       "navSkills": "Assistant guide",
       "refresh": "Refresh",
       "siteSelectLabel": "Selected site",
-      "confirmTitle": "Confirm action",
-      "confirmAccept": "Confirm",
-      "confirmCancel": "Cancel",
-      "confirmSignOutAll": "You will be signed out of all devices. Continue?",
-      "confirmDomainApprove": "Approve the domain {host}?",
-      "confirmDomainReject": "Reject the domain {host}?",
-      "confirmSuspend": "Suspend the account {email}?",
-      "confirmActivate": "Reactivate the account {email}?"
+      "confirmTitle": "تأكيد العملية",
+      "confirmAccept": "تأكيد",
+      "confirmCancel": "إلغاء",
+      "confirmSignOutAll": "سيتم تسجيل خروجك من كل الأجهزة. هل تريد المتابعة؟",
+      "confirmDomainApprove": "هل تتم الموافقة على النطاق {host}؟",
+      "confirmDomainReject": "هل يتم رفض النطاق {host}؟",
+      "confirmSuspend": "هل يتم تعليق الحساب {email}؟",
+      "confirmActivate": "هل يتم إعادة تفعيل الحساب {email}؟"
     }
   },
   "es": {
@@ -674,14 +674,14 @@ export const localeData = {
       "navSkills": "Assistant guide",
       "refresh": "Refresh",
       "siteSelectLabel": "Selected site",
-      "confirmTitle": "Confirm action",
-      "confirmAccept": "Confirm",
-      "confirmCancel": "Cancel",
-      "confirmSignOutAll": "You will be signed out of all devices. Continue?",
-      "confirmDomainApprove": "Approve the domain {host}?",
-      "confirmDomainReject": "Reject the domain {host}?",
-      "confirmSuspend": "Suspend the account {email}?",
-      "confirmActivate": "Reactivate the account {email}?"
+      "confirmTitle": "Confirmar acción",
+      "confirmAccept": "Confirmar",
+      "confirmCancel": "Cancelar",
+      "confirmSignOutAll": "Se cerrará la sesión en todos los dispositivos. ¿Continuar?",
+      "confirmDomainApprove": "¿Aprobar el dominio {host}?",
+      "confirmDomainReject": "¿Rechazar el dominio {host}?",
+      "confirmSuspend": "¿Suspender la cuenta {email}?",
+      "confirmActivate": "¿Reactivar la cuenta {email}?"
     }
   },
   "fr": {
@@ -845,14 +845,14 @@ export const localeData = {
       "navSkills": "Assistant guide",
       "refresh": "Refresh",
       "siteSelectLabel": "Selected site",
-      "confirmTitle": "Confirm action",
-      "confirmAccept": "Confirm",
-      "confirmCancel": "Cancel",
-      "confirmSignOutAll": "You will be signed out of all devices. Continue?",
-      "confirmDomainApprove": "Approve the domain {host}?",
-      "confirmDomainReject": "Reject the domain {host}?",
-      "confirmSuspend": "Suspend the account {email}?",
-      "confirmActivate": "Reactivate the account {email}?"
+      "confirmTitle": "Confirmer l’action",
+      "confirmAccept": "Confirmer",
+      "confirmCancel": "Annuler",
+      "confirmSignOutAll": "Vous serez déconnecté de tous les appareils. Continuer ?",
+      "confirmDomainApprove": "Approuver le domaine {host} ?",
+      "confirmDomainReject": "Refuser le domaine {host} ?",
+      "confirmSuspend": "Suspendre le compte {email} ?",
+      "confirmActivate": "Réactiver le compte {email} ?"
     }
   },
   "de": {
@@ -1016,14 +1016,14 @@ export const localeData = {
       "navSkills": "Assistant guide",
       "refresh": "Refresh",
       "siteSelectLabel": "Selected site",
-      "confirmTitle": "Confirm action",
-      "confirmAccept": "Confirm",
-      "confirmCancel": "Cancel",
-      "confirmSignOutAll": "You will be signed out of all devices. Continue?",
-      "confirmDomainApprove": "Approve the domain {host}?",
-      "confirmDomainReject": "Reject the domain {host}?",
-      "confirmSuspend": "Suspend the account {email}?",
-      "confirmActivate": "Reactivate the account {email}?"
+      "confirmTitle": "Aktion bestätigen",
+      "confirmAccept": "Bestätigen",
+      "confirmCancel": "Abbrechen",
+      "confirmSignOutAll": "Du wirst auf allen Geräten abgemeldet. Fortfahren?",
+      "confirmDomainApprove": "Domain {host} genehmigen?",
+      "confirmDomainReject": "Domain {host} ablehnen?",
+      "confirmSuspend": "Konto {email} sperren?",
+      "confirmActivate": "Konto {email} reaktivieren?"
     }
   },
   "pt-BR": {
@@ -1187,14 +1187,14 @@ export const localeData = {
       "navSkills": "Assistant guide",
       "refresh": "Refresh",
       "siteSelectLabel": "Selected site",
-      "confirmTitle": "Confirm action",
-      "confirmAccept": "Confirm",
-      "confirmCancel": "Cancel",
-      "confirmSignOutAll": "You will be signed out of all devices. Continue?",
-      "confirmDomainApprove": "Approve the domain {host}?",
-      "confirmDomainReject": "Reject the domain {host}?",
-      "confirmSuspend": "Suspend the account {email}?",
-      "confirmActivate": "Reactivate the account {email}?"
+      "confirmTitle": "Confirmar ação",
+      "confirmAccept": "Confirmar",
+      "confirmCancel": "Cancelar",
+      "confirmSignOutAll": "Você será desconectado de todos os dispositivos. Continuar?",
+      "confirmDomainApprove": "Aprovar o domínio {host}?",
+      "confirmDomainReject": "Rejeitar o domínio {host}?",
+      "confirmSuspend": "Suspender a conta {email}?",
+      "confirmActivate": "Reativar a conta {email}?"
     }
   },
   "it": {
@@ -1358,14 +1358,14 @@ export const localeData = {
       "navSkills": "Assistant guide",
       "refresh": "Refresh",
       "siteSelectLabel": "Selected site",
-      "confirmTitle": "Confirm action",
-      "confirmAccept": "Confirm",
-      "confirmCancel": "Cancel",
-      "confirmSignOutAll": "You will be signed out of all devices. Continue?",
-      "confirmDomainApprove": "Approve the domain {host}?",
-      "confirmDomainReject": "Reject the domain {host}?",
-      "confirmSuspend": "Suspend the account {email}?",
-      "confirmActivate": "Reactivate the account {email}?"
+      "confirmTitle": "Conferma azione",
+      "confirmAccept": "Conferma",
+      "confirmCancel": "Annulla",
+      "confirmSignOutAll": "Verrai disconnesso da tutti i dispositivi. Continuare?",
+      "confirmDomainApprove": "Approvare il dominio {host}?",
+      "confirmDomainReject": "Rifiutare il dominio {host}?",
+      "confirmSuspend": "Sospendere l’account {email}?",
+      "confirmActivate": "Riattivare l’account {email}?"
     }
   },
   "tr": {
@@ -1529,14 +1529,14 @@ export const localeData = {
       "navSkills": "Assistant guide",
       "refresh": "Refresh",
       "siteSelectLabel": "Selected site",
-      "confirmTitle": "Confirm action",
-      "confirmAccept": "Confirm",
-      "confirmCancel": "Cancel",
-      "confirmSignOutAll": "You will be signed out of all devices. Continue?",
-      "confirmDomainApprove": "Approve the domain {host}?",
-      "confirmDomainReject": "Reject the domain {host}?",
-      "confirmSuspend": "Suspend the account {email}?",
-      "confirmActivate": "Reactivate the account {email}?"
+      "confirmTitle": "İşlemi onayla",
+      "confirmAccept": "Onayla",
+      "confirmCancel": "Vazgeç",
+      "confirmSignOutAll": "Tüm cihazlardan çıkış yapılacak. Devam edilsin mi?",
+      "confirmDomainApprove": "{host} alan adı onaylansın mı?",
+      "confirmDomainReject": "{host} alan adı reddedilsin mi?",
+      "confirmSuspend": "{email} hesabı askıya alınsın mı?",
+      "confirmActivate": "{email} hesabı yeniden etkinleştirilsin mi?"
     }
   },
   "ru": {
@@ -1700,14 +1700,14 @@ export const localeData = {
       "navSkills": "Assistant guide",
       "refresh": "Refresh",
       "siteSelectLabel": "Selected site",
-      "confirmTitle": "Confirm action",
-      "confirmAccept": "Confirm",
-      "confirmCancel": "Cancel",
-      "confirmSignOutAll": "You will be signed out of all devices. Continue?",
-      "confirmDomainApprove": "Approve the domain {host}?",
-      "confirmDomainReject": "Reject the domain {host}?",
-      "confirmSuspend": "Suspend the account {email}?",
-      "confirmActivate": "Reactivate the account {email}?"
+      "confirmTitle": "Подтвердите действие",
+      "confirmAccept": "Подтвердить",
+      "confirmCancel": "Отмена",
+      "confirmSignOutAll": "Вы выйдете со всех устройств. Продолжить?",
+      "confirmDomainApprove": "Одобрить домен {host}?",
+      "confirmDomainReject": "Отклонить домен {host}?",
+      "confirmSuspend": "Приостановить аккаунт {email}?",
+      "confirmActivate": "Восстановить аккаунт {email}?"
     }
   },
   "uk": {
@@ -1871,14 +1871,14 @@ export const localeData = {
       "navSkills": "Assistant guide",
       "refresh": "Refresh",
       "siteSelectLabel": "Selected site",
-      "confirmTitle": "Confirm action",
-      "confirmAccept": "Confirm",
-      "confirmCancel": "Cancel",
-      "confirmSignOutAll": "You will be signed out of all devices. Continue?",
-      "confirmDomainApprove": "Approve the domain {host}?",
-      "confirmDomainReject": "Reject the domain {host}?",
-      "confirmSuspend": "Suspend the account {email}?",
-      "confirmActivate": "Reactivate the account {email}?"
+      "confirmTitle": "Підтвердьте дію",
+      "confirmAccept": "Підтвердити",
+      "confirmCancel": "Скасувати",
+      "confirmSignOutAll": "Ви вийдете з усіх пристроїв. Продовжити?",
+      "confirmDomainApprove": "Схвалити домен {host}?",
+      "confirmDomainReject": "Відхилити домен {host}?",
+      "confirmSuspend": "Призупинити акаунт {email}?",
+      "confirmActivate": "Відновити акаунт {email}?"
     }
   },
   "zh-Hans": {
@@ -2042,14 +2042,14 @@ export const localeData = {
       "navSkills": "Assistant guide",
       "refresh": "Refresh",
       "siteSelectLabel": "Selected site",
-      "confirmTitle": "Confirm action",
-      "confirmAccept": "Confirm",
-      "confirmCancel": "Cancel",
-      "confirmSignOutAll": "You will be signed out of all devices. Continue?",
-      "confirmDomainApprove": "Approve the domain {host}?",
-      "confirmDomainReject": "Reject the domain {host}?",
-      "confirmSuspend": "Suspend the account {email}?",
-      "confirmActivate": "Reactivate the account {email}?"
+      "confirmTitle": "确认操作",
+      "confirmAccept": "确认",
+      "confirmCancel": "取消",
+      "confirmSignOutAll": "你将退出所有设备。是否继续？",
+      "confirmDomainApprove": "批准域名 {host}？",
+      "confirmDomainReject": "拒绝域名 {host}？",
+      "confirmSuspend": "暂停账户 {email}？",
+      "confirmActivate": "重新激活账户 {email}？"
     }
   },
   "zh-Hant": {
@@ -2213,14 +2213,14 @@ export const localeData = {
       "navSkills": "Assistant guide",
       "refresh": "Refresh",
       "siteSelectLabel": "Selected site",
-      "confirmTitle": "Confirm action",
-      "confirmAccept": "Confirm",
-      "confirmCancel": "Cancel",
-      "confirmSignOutAll": "You will be signed out of all devices. Continue?",
-      "confirmDomainApprove": "Approve the domain {host}?",
-      "confirmDomainReject": "Reject the domain {host}?",
-      "confirmSuspend": "Suspend the account {email}?",
-      "confirmActivate": "Reactivate the account {email}?"
+      "confirmTitle": "確認操作",
+      "confirmAccept": "確認",
+      "confirmCancel": "取消",
+      "confirmSignOutAll": "你將登出所有裝置。是否繼續？",
+      "confirmDomainApprove": "核准網域 {host}？",
+      "confirmDomainReject": "拒絕網域 {host}？",
+      "confirmSuspend": "暫停帳戶 {email}？",
+      "confirmActivate": "重新啟用帳戶 {email}？"
     }
   },
   "ja": {
@@ -2384,14 +2384,14 @@ export const localeData = {
       "navSkills": "Assistant guide",
       "refresh": "Refresh",
       "siteSelectLabel": "Selected site",
-      "confirmTitle": "Confirm action",
-      "confirmAccept": "Confirm",
-      "confirmCancel": "Cancel",
-      "confirmSignOutAll": "You will be signed out of all devices. Continue?",
-      "confirmDomainApprove": "Approve the domain {host}?",
-      "confirmDomainReject": "Reject the domain {host}?",
-      "confirmSuspend": "Suspend the account {email}?",
-      "confirmActivate": "Reactivate the account {email}?"
+      "confirmTitle": "操作を確認",
+      "confirmAccept": "確認",
+      "confirmCancel": "キャンセル",
+      "confirmSignOutAll": "すべての端末からログアウトします。続けますか？",
+      "confirmDomainApprove": "ドメイン {host} を承認しますか？",
+      "confirmDomainReject": "ドメイン {host} を拒否しますか？",
+      "confirmSuspend": "アカウント {email} を停止しますか？",
+      "confirmActivate": "アカウント {email} を再有効化しますか？"
     }
   },
   "ko": {
@@ -2555,14 +2555,14 @@ export const localeData = {
       "navSkills": "Assistant guide",
       "refresh": "Refresh",
       "siteSelectLabel": "Selected site",
-      "confirmTitle": "Confirm action",
-      "confirmAccept": "Confirm",
-      "confirmCancel": "Cancel",
-      "confirmSignOutAll": "You will be signed out of all devices. Continue?",
-      "confirmDomainApprove": "Approve the domain {host}?",
-      "confirmDomainReject": "Reject the domain {host}?",
-      "confirmSuspend": "Suspend the account {email}?",
-      "confirmActivate": "Reactivate the account {email}?"
+      "confirmTitle": "작업 확인",
+      "confirmAccept": "확인",
+      "confirmCancel": "취소",
+      "confirmSignOutAll": "모든 기기에서 로그아웃됩니다. 계속하시겠습니까?",
+      "confirmDomainApprove": "도메인 {host}을(를) 승인하시겠습니까?",
+      "confirmDomainReject": "도메인 {host}을(를) 거부하시겠습니까?",
+      "confirmSuspend": "계정 {email}을(를) 정지하시겠습니까?",
+      "confirmActivate": "계정 {email}을(를) 다시 활성화하시겠습니까?"
     }
   },
   "hi": {
@@ -2726,14 +2726,14 @@ export const localeData = {
       "navSkills": "Assistant guide",
       "refresh": "Refresh",
       "siteSelectLabel": "Selected site",
-      "confirmTitle": "Confirm action",
-      "confirmAccept": "Confirm",
-      "confirmCancel": "Cancel",
-      "confirmSignOutAll": "You will be signed out of all devices. Continue?",
-      "confirmDomainApprove": "Approve the domain {host}?",
-      "confirmDomainReject": "Reject the domain {host}?",
-      "confirmSuspend": "Suspend the account {email}?",
-      "confirmActivate": "Reactivate the account {email}?"
+      "confirmTitle": "कार्रवाई की पुष्टि करें",
+      "confirmAccept": "पुष्टि करें",
+      "confirmCancel": "रद्द करें",
+      "confirmSignOutAll": "आप सभी डिवाइस से साइन आउट हो जाएँगे। जारी रखें?",
+      "confirmDomainApprove": "डोमेन {host} स्वीकृत करें?",
+      "confirmDomainReject": "डोमेन {host} अस्वीकृत करें?",
+      "confirmSuspend": "खाता {email} निलंबित करें?",
+      "confirmActivate": "खाता {email} पुनः सक्रिय करें?"
     }
   },
   "ur": {
@@ -2897,14 +2897,14 @@ export const localeData = {
       "navSkills": "Assistant guide",
       "refresh": "Refresh",
       "siteSelectLabel": "Selected site",
-      "confirmTitle": "Confirm action",
-      "confirmAccept": "Confirm",
-      "confirmCancel": "Cancel",
-      "confirmSignOutAll": "You will be signed out of all devices. Continue?",
-      "confirmDomainApprove": "Approve the domain {host}?",
-      "confirmDomainReject": "Reject the domain {host}?",
-      "confirmSuspend": "Suspend the account {email}?",
-      "confirmActivate": "Reactivate the account {email}?"
+      "confirmTitle": "عمل کی تصدیق کریں",
+      "confirmAccept": "تصدیق کریں",
+      "confirmCancel": "منسوخ کریں",
+      "confirmSignOutAll": "آپ تمام آلات سے لاگ آؤٹ ہو جائیں گے۔ جاری رکھیں؟",
+      "confirmDomainApprove": "ڈومین {host} منظور کریں؟",
+      "confirmDomainReject": "ڈومین {host} مسترد کریں؟",
+      "confirmSuspend": "اکاؤنٹ {email} معطل کریں؟",
+      "confirmActivate": "اکاؤنٹ {email} دوبارہ فعال کریں؟"
     }
   },
   "bn": {
@@ -3068,14 +3068,14 @@ export const localeData = {
       "navSkills": "Assistant guide",
       "refresh": "Refresh",
       "siteSelectLabel": "Selected site",
-      "confirmTitle": "Confirm action",
-      "confirmAccept": "Confirm",
-      "confirmCancel": "Cancel",
-      "confirmSignOutAll": "You will be signed out of all devices. Continue?",
-      "confirmDomainApprove": "Approve the domain {host}?",
-      "confirmDomainReject": "Reject the domain {host}?",
-      "confirmSuspend": "Suspend the account {email}?",
-      "confirmActivate": "Reactivate the account {email}?"
+      "confirmTitle": "কাজটি নিশ্চিত করুন",
+      "confirmAccept": "নিশ্চিত করুন",
+      "confirmCancel": "বাতিল",
+      "confirmSignOutAll": "আপনি সব ডিভাইস থেকে সাইন আউট হয়ে যাবেন। চালিয়ে যাবেন?",
+      "confirmDomainApprove": "ডোমেইন {host} অনুমোদন করবেন?",
+      "confirmDomainReject": "ডোমেইন {host} প্রত্যাখ্যান করবেন?",
+      "confirmSuspend": "অ্যাকাউন্ট {email} স্থগিত করবেন?",
+      "confirmActivate": "অ্যাকাউন্ট {email} পুনরায় সক্রিয় করবেন?"
     }
   },
   "id": {
@@ -3239,14 +3239,14 @@ export const localeData = {
       "navSkills": "Assistant guide",
       "refresh": "Refresh",
       "siteSelectLabel": "Selected site",
-      "confirmTitle": "Confirm action",
-      "confirmAccept": "Confirm",
-      "confirmCancel": "Cancel",
-      "confirmSignOutAll": "You will be signed out of all devices. Continue?",
-      "confirmDomainApprove": "Approve the domain {host}?",
-      "confirmDomainReject": "Reject the domain {host}?",
-      "confirmSuspend": "Suspend the account {email}?",
-      "confirmActivate": "Reactivate the account {email}?"
+      "confirmTitle": "Konfirmasi tindakan",
+      "confirmAccept": "Konfirmasi",
+      "confirmCancel": "Batal",
+      "confirmSignOutAll": "Anda akan keluar dari semua perangkat. Lanjutkan?",
+      "confirmDomainApprove": "Setujui domain {host}?",
+      "confirmDomainReject": "Tolak domain {host}?",
+      "confirmSuspend": "Tangguhkan akun {email}?",
+      "confirmActivate": "Aktifkan kembali akun {email}?"
     }
   },
   "nl": {
@@ -3410,14 +3410,14 @@ export const localeData = {
       "navSkills": "Assistant guide",
       "refresh": "Refresh",
       "siteSelectLabel": "Selected site",
-      "confirmTitle": "Confirm action",
-      "confirmAccept": "Confirm",
-      "confirmCancel": "Cancel",
-      "confirmSignOutAll": "You will be signed out of all devices. Continue?",
-      "confirmDomainApprove": "Approve the domain {host}?",
-      "confirmDomainReject": "Reject the domain {host}?",
-      "confirmSuspend": "Suspend the account {email}?",
-      "confirmActivate": "Reactivate the account {email}?"
+      "confirmTitle": "Actie bevestigen",
+      "confirmAccept": "Bevestigen",
+      "confirmCancel": "Annuleren",
+      "confirmSignOutAll": "Je wordt op alle apparaten uitgelogd. Doorgaan?",
+      "confirmDomainApprove": "Domein {host} goedkeuren?",
+      "confirmDomainReject": "Domein {host} afwijzen?",
+      "confirmSuspend": "Account {email} opschorten?",
+      "confirmActivate": "Account {email} opnieuw activeren?"
     }
   },
   "pl": {
@@ -3581,14 +3581,14 @@ export const localeData = {
       "navSkills": "Assistant guide",
       "refresh": "Refresh",
       "siteSelectLabel": "Selected site",
-      "confirmTitle": "Confirm action",
-      "confirmAccept": "Confirm",
-      "confirmCancel": "Cancel",
-      "confirmSignOutAll": "You will be signed out of all devices. Continue?",
-      "confirmDomainApprove": "Approve the domain {host}?",
-      "confirmDomainReject": "Reject the domain {host}?",
-      "confirmSuspend": "Suspend the account {email}?",
-      "confirmActivate": "Reactivate the account {email}?"
+      "confirmTitle": "Potwierdź działanie",
+      "confirmAccept": "Potwierdź",
+      "confirmCancel": "Anuluj",
+      "confirmSignOutAll": "Zostaniesz wylogowany ze wszystkich urządzeń. Kontynuować?",
+      "confirmDomainApprove": "Zatwierdzić domenę {host}?",
+      "confirmDomainReject": "Odrzucić domenę {host}?",
+      "confirmSuspend": "Zawiesić konto {email}?",
+      "confirmActivate": "Ponownie aktywować konto {email}?"
     }
   }
 };
