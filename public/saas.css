@@ -126,9 +126,10 @@
 .saas-card .muted { margin-block:8px; }
 .saas-actions button,.saas-actions a { white-space:nowrap; }
 @media(max-width:540px) { .saas-table { font-size:.85rem; } .saas-title { gap:10px; } }
-#delete-dialog { width:min(100% - 32px,460px); padding:22px; border:1px solid var(--line); border-radius:var(--ip-radius-lg); background:var(--surface); color:var(--ink); box-shadow:var(--soft-shadow); }
-#delete-dialog::backdrop { background:rgb(15 18 32 / .5); }
-#delete-dialog h2 { margin-top:0; }
+#delete-dialog, #confirm-dialog { width:min(100% - 32px,460px); padding:22px; border:1px solid var(--line); border-radius:var(--ip-radius-lg); background:var(--surface); color:var(--ink); box-shadow:var(--soft-shadow); }
+#delete-dialog::backdrop, #confirm-dialog::backdrop { background:rgb(15 18 32 / .5); }
+#delete-dialog h2, #confirm-dialog h2 { margin-top:0; }
+#confirm-dialog .saas-actions { justify-content:flex-end; margin-block-start:18px; }
 
 /* Narrow screens: every admin table row becomes a stacked card, so no column
    is ever squeezed to one letter and nothing scrolls sideways. */

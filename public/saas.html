@@ -22,6 +22,16 @@
   <p id="saas-loading" role="status" data-i18n="loading">در حال بارگیری…</p>
 </main>
 <div id="saas-notice" class="saas-notice" role="status" hidden></div>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-dialog-title">
+    <form method="dialog" id="confirm-form">
+      <h2 id="confirm-dialog-title"></h2>
+      <p id="confirm-dialog-message" class="muted"></p>
+      <div class="saas-actions">
+        <button type="submit" value="accept" class="danger" id="confirm-accept"></button>
+        <button type="button" class="secondary" id="confirm-cancel"></button>
+      </div>
+    </form>
+  </dialog>
 
 <template id="signup">
   <section class="saas-auth">

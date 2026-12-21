@@ -54,6 +54,9 @@ export async function checkBrowser(runtime, origin, adminPassword, ownerPassword
     await page.getByRole('button', { name: 'ورود', exact: true }).click();
     const pending = page.locator('#pending-domains tr').filter({ hasText: 'browser.example.com' });
     await pending.getByRole('button', { name: 'تأیید', exact: true }).click();
+    const confirm = page.locator('#confirm-dialog');
+    await confirm.waitFor({ state: 'visible' });
+    await confirm.getByRole('button', { name: 'تأیید', exact: true }).click();
     await page.getByText('درخواستی در صف نیست.').waitFor();
 
     await page.goto(origin + '/account');
@@ -88,6 +91,7 @@ export async function checkBrowser(runtime, origin, adminPassword, ownerPassword
     await account.getByRole('button', { name: 'جزئیات' }).click();
     const profile = page.getByRole('dialog');
     await profile.getByRole('button', { name: 'تعلیق حساب', exact: true }).click();
+    await page.locator('#confirm-dialog').getByRole('button', { name: 'تعلیق حساب', exact: true }).click();
     await profile.getByRole('button', { name: 'فعال‌سازی حساب', exact: true }).waitFor();
     await profile.getByRole('button', { name: 'بستن' }).click();
     await page.setViewportSize({ width: 390, height: 844 });

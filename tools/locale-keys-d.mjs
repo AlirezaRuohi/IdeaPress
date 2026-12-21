@@ -14,5 +14,13 @@ export default {
   navAccess: { fa: 'اتصال و دسترسی', en: 'Connection and access' },
   navSkills: { fa: 'راهنمای دستیار', en: 'Assistant guide' },
   refresh: { fa: 'تازه‌سازی', en: 'Refresh' },
-  siteSelectLabel: { fa: 'سایت انتخاب‌شده', en: 'Selected site' }
+  siteSelectLabel: { fa: 'سایت انتخاب‌شده', en: 'Selected site' },
+  confirmTitle: { fa: 'تأیید عملیات', en: 'Confirm action' },
+  confirmAccept: { fa: 'تأیید', en: 'Confirm' },
+  confirmCancel: { fa: 'انصراف', en: 'Cancel' },
+  confirmSignOutAll: { fa: 'از همهٔ دستگاه‌ها خارج می‌شوی. ادامه می‌دهی؟', en: 'You will be signed out of all devices. Continue?' },
+  confirmDomainApprove: { fa: 'دامنهٔ {host} تأیید شود؟', en: 'Approve the domain {host}?' },
+  confirmDomainReject: { fa: 'دامنهٔ {host} رد شود؟', en: 'Reject the domain {host}?' },
+  confirmSuspend: { fa: 'حساب {email} تعلیق شود؟', en: 'Suspend the account {email}?' },
+  confirmActivate: { fa: 'حساب {email} فعال شود؟', en: 'Reactivate the account {email}?' }
 };

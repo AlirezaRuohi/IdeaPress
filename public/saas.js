@@ -237,7 +237,7 @@ function renderAccount(data) {
   });
 
   $('#sign-out-all').onclick = async () => {
-    if (!window.confirm(t('signOutAll') + ' — ' + t('adminSignOut') + '?')) return;
+    if (!await confirmAction(t('confirmSignOutAll'), t('signOutAll'))) return;
     try {
       await api('/account/sessions', {}, 'DELETE');
       notice(t('signedOutEverywhere'));
@@ -312,8 +312,8 @@ async function renderAdmin() {
   };
 
   const decision = async (id, host, status, add = false) => {
-    const prompt = (status === 'approved' ? t('approve') : t('reject')) + ' — ' + host + ' ?';
-    if (!window.confirm(prompt)) return false;
+    const message = t(status === 'approved' ? 'confirmDomainApprove' : 'confirmDomainReject').replace('{host}', host);
+    if (!await confirmAction(message, t(status === 'approved' ? 'approve' : 'reject'))) return false;
     await api('/admin/api/users/' + id + '/domains', { host, status, add }, 'PUT');
     return true;
   };
@@ -351,7 +351,7 @@ async function renderAdmin() {
     summary.append(badge(user.status), element('p', t('adminLastLogin') + ': ' + date(user.last_login), 'muted'));
     profileDetails.append(summary, button(user.status === 'active' ? t('adminSuspend') : t('adminActivate'), async () => {
       const status = user.status === 'active' ? 'suspended' : 'active';
-      if (!window.confirm(user.email + ' — ' + (status === 'suspended' ? t('adminSuspend') : t('adminActivate')) + '?')) return;
+      if (!await confirmAction(t(status === 'suspended' ? 'confirmSuspend' : 'confirmActivate').replace('{email}', user.email), t(status === 'suspended' ? 'adminSuspend' : 'adminActivate'))) return;
       await api('/admin/api/users/' + id + '/status', { status }, 'PUT');
       await refresh();
       if (profile.open) await showProfile(id);
@@ -407,4 +407,21 @@ try {
 } catch (failure) {
   main.setAttribute('aria-busy', 'false');
   main.replaceChildren(element('p', failure.message, 'saas-error'));
+}
+
+function confirmAction(message, accept = t('confirmAccept')) {
+  return new Promise(resolve => {
+    const dialog = $('#confirm-dialog');
+    const form = $('#confirm-form');
+    $('#confirm-dialog-title').textContent = t('confirmTitle');
+    $('#confirm-dialog-message').textContent = message;
+    $('#confirm-accept').textContent = accept;
+    $('#confirm-cancel').textContent = t('confirmCancel');
+    const settle = accepted => { dialog.close(); resolve(accepted); };
+    form.onsubmit = event => { event.preventDefault(); settle(true); };
+    $('#confirm-cancel').onclick = () => settle(false);
+    dialog.oncancel = () => settle(false);
+    dialog.showModal();
+    $('#confirm-accept').focus();
+  });
 }
