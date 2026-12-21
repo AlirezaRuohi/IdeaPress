@@ -178,9 +178,7 @@ try {
   assert.equal(duplicate.status, 409);
   assert.equal((await call('/admin/api/users', { cookie: alice.cookie })).status, 403);
   assert.equal((await call(alice.workspace + 'api/sites', { cookie: bob.cookie })).status, 403, 'An unrelated account cannot reach a workspace before domain approval');
-  const otherAccountLanding = await call(alice.workspace, { cookie: bob.cookie });
-  assert.equal(otherAccountLanding.status, 303, 'A different account must not enter this tenant before approval');
-  assert(['signin', 'account'].includes(new URL(otherAccountLanding.headers.get('location')).pathname.slice(1)), 'Cross-account navigation must leave the tenant route');
+  assert.equal((await call(alice.workspace, { cookie: bob.cookie })).status, 403, 'A different signed-in account is forbidden from another tenant workspace');
   assert.equal((await call(alice.workspace)).status, 303);
   const passwordRows = await db.prepare('SELECT password_hash FROM saas_accounts').all();
   assert.equal(new Set(passwordRows.results.map(r => r.password_hash)).size, 2);
