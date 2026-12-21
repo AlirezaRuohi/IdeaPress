@@ -34,7 +34,9 @@ export async function checkBrowser(runtime, origin, adminPassword, ownerPassword
     await page.locator('#workspace').waitFor({ state: 'visible' });
     await page.getByRole('heading', { name: 'نشانی اتصال مشترک' }).waitFor();
     const workspace = new URL(page.url()).pathname;
-    assert.match(workspace, /^\\/w\\/[0-9a-f-]{36}\\/$/);
+    const workspaceId = workspace.split('/')[2];
+    assert.match(workspaceId, /^[0-9a-f-]{36}$/);
+    assert.equal(workspace, `/w/${workspaceId}/`);
     assert.equal(new URL(await page.locator('#mcp-endpoint').innerText()).pathname, workspace + 'mcp');
 
     await page.goto(origin + '/admin');
