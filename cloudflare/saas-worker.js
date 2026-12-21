@@ -104,6 +104,14 @@ export function createSaasWorker() {
         const ownerToken = cookie(request, 'ideapress_account');
         const ip = request.headers.get('cf-connecting-ip') || 'local';
 
+        // Resolve the current user's workspace from the authenticated account session.
+        // The dashboard entry must not depend on a client-supplied workspace URL.
+        if ((path === '/workspace' || path === '/workspace/') && ['GET', 'HEAD'].includes(method)) {
+          const owner = ownerToken ? await accounts.owner(ownerToken) : null;
+          if (!owner) return protect(Response.redirect(new URL('/signin', origin), 303));
+          return protect(Response.redirect(new URL('/w/' + owner.id + '/', origin), 303));
+        }
+
         const tenant = tenantPattern.exec(path);
         const metadata = discoveryPattern.exec(path);
         if (tenant || metadata) {
