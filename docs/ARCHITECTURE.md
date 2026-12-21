@@ -9,6 +9,16 @@ flowchart TD
     D --> C
 ```
 
+
+## Current deployment boundaries (2026-12-21)
+
+IdeaPress now has two intentionally separate Cloudflare products:
+
+- **Personal Worker `ideapress-mcp`:** one owner, multiple WordPress sites and OAuth clients; its D1 database is `ideapress`, and its queue is `ideapress-jobs`.
+- **Multi-tenant SaaS Worker `ideapress-saas`:** independent account registration and administration, a central `ideapress-accounts` D1 database, a separate SQLite Durable Object for each workspace, and its own `ideapress-saas-jobs` queue. The SaaS Worker uses the EU jurisdiction for its account database, workspace Durable Objects and queue.
+
+The two Workers do not share D1 data, queues, workspace credentials, sessions or OAuth grants. The personal Worker remains single-owner; that limitation must not be generalized to the separately deployed SaaS product. The current release contract declares 112 tools total: 111 model-visible tools and one app-only human-decision control. Payment, billing and subscription checkout are not implemented.
+
 `server/tools.js` is shared across Node, Worker, stdio and the optional internal assistant. Existing authorizations start strict. Per-site/per-actor owner policies can enable balanced execution for an enumerated set of low-risk changes. Every write still records an operation, encrypted before-image when available, atomic claim and outcome audit. Critical/unknown changes remain human-reviewed. Proposals expire after 30 minutes. Uncertain outcomes are never replayed automatically. Snapshot checks catch concurrent edits, but ordinary WordPress content endpoints lack atomic compare-and-swap: a writer can still race between check and write. Theme file mutations use the bridge lock and current hash.
 
 MCP Apps `review_operation` renders an operation or new batch plan; `decide_operation` is app-only and absent from internal model function definitions. A server-generated 256-bit, ten-minute, one-use ticket is in private result `_meta`, never model-visible content. Only its hash is stored. Ticket consumption checks the exact actor, operation payload digest, expiry and owner policy revision. Batched approval binds every child operation and every target site's policy revision; a configured job runner starts the already-reviewed plan. Execution still has per-item snapshot/claim/quota checks.
@@ -25,7 +35,7 @@ Site credentials, conversation transcripts and before-change snapshots use AES-2
 
 Owner login uses a generated secret, a rate limit, HttpOnly SameSite=Strict cookies, HTTPS Secure cookies, an eight-hour session, and exact Origin checks on writes. Static/MCP bearer tokens cannot authenticate owner API requests. HTTP Host must match PUBLIC_URL. The reverse proxy is responsible for TLS and upstream traffic controls.
 
-OAuth uses SDK-provided endpoint handlers, dynamic registration of public clients, exact registered redirect matching, owner consent, SHA-256 PKCE, single-use codes, one-hour access tokens, rotating refresh tokens and grant revocation. All clients belong to the same owner and see that owner's connected sites. Read access remains all-sites for the single owner; write automation and inline approval are configurable per client/site. DCR is capped at 100 clients; the owner can revoke/remove clients from the dashboard, also invalidating their pending authorizations and codes. The service is not a general identity provider or multi-tenant SaaS.
+OAuth uses SDK-provided endpoint handlers, dynamic registration of public clients, exact registered redirect matching, owner consent, SHA-256 PKCE, single-use codes, one-hour access tokens, rotating refresh tokens and grant revocation. All clients belong to the same owner and see that owner's connected sites. Read access remains all-sites for the single owner; write automation and inline approval are configurable per client/site. DCR is capped at 100 clients; the owner can revoke/remove clients from the dashboard, also invalidating their pending authorizations and codes. This paragraph describes the personal Node/Worker authorization model only; SaaS account identity and workspace isolation are implemented separately in cloudflare/saas-worker.js and cloudflare/saas-accounts.js.
 
 Server-to-WordPress requests require HTTPS, refuse private/reserved IPs, pin a validated DNS address for the TLS connection, enforce request/response bounds and refuse redirects. This prevents common SSRF/rebinding paths. WordPress image import separately uses `wp_safe_remote_get`, refuses redirects, caps downloads at 5MB and verifies actual image MIME. It does not accept SVG.
 
@@ -41,11 +51,11 @@ Conversation history is accepted only from the encrypted server database, not fr
 
 `server/plugin-package.js` generates an Agent Plugins 1.0 package for the actual configured HTTPS origin. Its remote MCP connection uses OAuth dynamic registration. The same skill is enabled for CHAT and CODEX. The owner-only archive route never includes an application password, admin password, static MCP token or AI key. The CLI packager additionally probes the deployment's tools and OAuth metadata before writing an installable archive. Package generation is not account installation or public publication.
 
-The default panel is now connection management. Legacy internal-chat code remains for backward compatibility and is not part of the MCP flow. The current server is single-owner; all OAuth clients authorized by that owner see that owner's sites. A public plugin with isolated accounts requires further multi-tenant identity and authorization work.
+The default panel is now connection management. Legacy internal-chat code remains for backward compatibility and is not part of the MCP flow. The current server is single-owner; all OAuth clients authorized by that owner see that owner's sites. The public SaaS path now provides separate accounts and workspace-scoped authorization in the independent ideapress-saas Worker.
 
 ## Cloudflare Worker / D1 path (0.4)
 
-`cloudflare/worker.js` handles Web Standard requests and uses the official SDK WebStandardStreamableHTTPServerTransport. It shares the same 105-tool registry with the Node server. Store calls are awaited, so the Node SQLite store and the asynchronous D1 store expose the same operation semantics. Schema changes live in Cloudflare D1 migration files; requests never create/alter tables.
+`cloudflare/worker.js` handles Web Standard requests and uses the official SDK WebStandardStreamableHTTPServerTransport. It shares the same 112-tool registry with the Node server. Store calls are awaited, so the Node SQLite store and the asynchronous D1 store expose the same operation semantics. Schema changes live in Cloudflare D1 migration files; requests never create/alter tables.
 
 D1 stores sites, operations, snapshots, sessions, guidance, OAuth clients/codes/tokens and request-limit counters. Pending consent and authorization codes are consumed by conditional SQL; proposal claim is a conditional UPDATE, and refresh tokens are consumed with DELETE RETURNING. Refresh-token replay cannot issue another token. Each client is scoped to the single owner's connected sites, matching the pilot's original authorization model. Client deletion cascades to its tokens, codes and pending requests. Owner session, CSRF and the model-independent approval boundary remain enforced.
 
@@ -53,12 +63,12 @@ The Worker encrypts site credentials and before-change snapshots using the deplo
 
 Workers outbound requests require an explicit WP_ALLOWED_HOSTS owner allowlist, public DNS answers, HTTPS, bounded bodies and no redirects. Unlike the Node path, the Worker does not pin its TLS connection to the validated DNS address; treat the allowlist as a required trust boundary and do not add untrusted user-controlled domains. Neither the allowlist nor a prior DNS check is represented as full rebinding protection.
 
-Free-tier use is quota-limited. D1 request counters consume writes and schema indexes can amplify metered rows. Successful local runtime tests and a Wrangler dry-run do not certify Cloudflare's production 10ms CPU ceiling or an actual ChatGPT/Codex installation. The Worker preserves the single-owner scope; a public multi-tenant SaaS remains outside the implementation.
+Free-tier use is quota-limited. D1 request counters consume writes and schema indexes can amplify metered rows. Successful local runtime tests and a Wrangler dry-run do not certify Cloudflare's production 10ms CPU ceiling or an actual ChatGPT/Codex installation. The personal Worker preserves the single-owner scope. Multi-tenant SaaS is implemented in the separate ideapress-saas Worker and is validated by its own runtime/browser tests.
 
 
 ## 0.8 release additions
 
-Visibility-aware diagnostics distinguish 104 model tools and one app-only decision. Full canonical schemas/annotations/UI metadata/release hashes are generated outside the Worker; CI and pre-build/deploy check the committed contract. Runtime verifies a cheap metadata fingerprint and never claims schema parity from count alone.
+Visibility-aware diagnostics distinguish 111 model-visible tools and one app-only human-decision control. Full canonical schemas/annotations/UI metadata/release hashes are generated outside the Worker; CI and pre-build/deploy check the committed contract. Runtime verifies a cheap metadata fingerprint and never claims schema parity from count alone.
 
 The exact snippet release is a single human-reviewed operation: normalized candidate/review hash, prior revision, inactive save, activation, explicitly chosen cache actions, signed same-site public probe, and conditional rollback. The probe requires a native execution/insertion marker; it does not attest JavaScript correctness or all visual behavior. UUID receipts are idempotent, reject changed payloads, and distinguish historical/superseded state. Missing/failed health is a failed operation even if rollback succeeded. Full backup acknowledgement remains an owner attestation.
 

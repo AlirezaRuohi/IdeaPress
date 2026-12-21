@@ -19,5 +19,6 @@
     "migrations_dir": "migrations"
   }],
   "vars": {"WP_ALLOWED_HOSTS": "", "QUOTA_SHARE_PERCENT": "80"},
-  "triggers": {"crons": ["17 3 * * *"]}
+  "triggers": {"crons": ["17 3 * * *"]},
+  "secrets": {"required": ["ADMIN_PASSWORD", "ENCRYPTION_KEY"]}
 }

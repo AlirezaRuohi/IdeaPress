@@ -97,6 +97,21 @@ jobs:
           npm run cf:saas:build
           npx wrangler deploy --dry-run --config cloudflare/wrangler.saas.jsonc --outdir dist/saas-production
 
+      - name: Verify required SaaS secrets before touching production D1
+        if: steps.target.outputs.should_deploy == 'true'
+        run: |
+          npx wrangler secret list --config cloudflare/wrangler.saas.jsonc --format json > "$RUNNER_TEMP/ideapress-saas-secrets.json"
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const names = new Set(JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/ideapress-saas-secrets.json', 'utf8')).map((item) => item.name));
+          const missing = ['SAAS_ADMIN_PASSWORD', 'ENCRYPTION_KEY'].filter((name) => !names.has(name));
+          if (missing.length) {
+            console.error('Missing required SaaS Worker secrets: ' + missing.join(', '));
+            console.error('Add them to ideapress-saas before running the production deployment. No D1 migration was applied.');
+            process.exit(1);
+          }
+          NODE
+
       - name: Apply SaaS account migrations to the dedicated D1 database
         if: steps.target.outputs.should_deploy == 'true'
         run: npx wrangler d1 migrations apply ACCOUNTS --remote --config cloudflare/wrangler.saas.jsonc
