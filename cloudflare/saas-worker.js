@@ -133,6 +133,7 @@ export function createSaasWorker() {
             if (workspace.owner) {
               return protect(Response.redirect(new URL('/account?domain_status=pending', origin), 303));
             }
+            if (owner) throw denied();
             if (innerPath === '/') return credentialsRedirect(url, workspace.path);
             throw denied();
           }
