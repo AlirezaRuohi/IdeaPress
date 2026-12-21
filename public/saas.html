@@ -42,7 +42,10 @@
 </template>
 <template id="account-view">
   <section class="saas-title"><div><h1>حساب کاربری</h1><p id="account-email" dir="ltr"></p></div>
-    <a id="workspace-link" class="primary" href="/workspace">ورود به فضای کاری</a>
+    <div class="workspace-entry">
+      <button id="workspace-link" class="primary" type="button" disabled aria-describedby="workspace-access-note">ورود به فضای کاری</button>
+      <p id="workspace-access-note" class="muted" role="status" aria-live="polite">پس از تأیید حداقل یک دامنهٔ وردپرسی توسط مدیر، این دکمه فعال می‌شود.</p>
+    </div>
   </section>
   <section class="saas-card">
     <h2>دامنه‌های وردپرس</h2>

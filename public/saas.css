@@ -9,6 +9,11 @@
 .saas-admin-signin { max-width:420px; margin:36px auto; }
 .saas-title { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:20px; }
 .saas-title h1,.saas-title h2,.saas-title p { margin:0; }
+
+.workspace-entry { display:grid; justify-items:start; gap:7px; }
+.workspace-entry .muted { margin:0; max-width:32rem; font-size:.86rem; line-height:1.7; }
+#workspace-link:disabled { opacity:.5; cursor:not-allowed; box-shadow:none; filter:saturate(.55); }
+
 .saas-actions,.saas-tabs,.saas-pager { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .saas-tabs { margin-bottom:16px; }
 .saas-tabs [aria-pressed=true] { background:var(--night); color:#fff; }

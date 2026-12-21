@@ -109,6 +109,11 @@ export function createSaasWorker() {
         if ((path === '/workspace' || path === '/workspace/') && ['GET', 'HEAD'].includes(method)) {
           const owner = ownerToken ? await accounts.owner(ownerToken) : null;
           if (!owner) return protect(Response.redirect(new URL('/signin', origin), 303));
+          const ownerWorkspace = routing(await accounts.routing(owner.id), owner.id, origin);
+          if (!ownerWorkspace) throw notFound();
+          if (!ownerWorkspace.hosts.length) {
+            return protect(Response.redirect(new URL('/account?domain_status=pending', origin), 303));
+          }
           return protect(Response.redirect(new URL('/w/' + owner.id + '/', origin), 303));
         }
 
@@ -124,6 +129,14 @@ export function createSaasWorker() {
           const workspace = routing(rows, id, origin);
           if (!workspace) throw notFound();
           workspace.owner = owner?.id === id;
+          if (!workspace.hosts.length) {
+            if (workspace.owner) {
+              return protect(Response.redirect(new URL('/account?domain_status=pending', origin), 303));
+            }
+            if (owner) throw denied();
+            if (innerPath === '/') return credentialsRedirect(url, workspace.path);
+            throw denied();
+          }
           if (innerPath === '/' && !workspace.owner) {
             if (owner) throw denied();
             return credentialsRedirect(url, workspace.path);
