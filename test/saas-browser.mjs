@@ -35,13 +35,18 @@ export async function checkBrowser(runtime, origin, adminPassword, ownerPassword
     await page.getByText('browser.example.com', { exact: true }).waitFor();
     const workspaceEntry = await page.getByRole('link', { name: 'ورود به فضای کاری' }).getAttribute('href');
     assert.equal(workspaceEntry, '/workspace');
-    await page.getByRole('link', { name: 'ورود به فضای کاری' }).click();
-    try {
-      await page.locator('#workspace').waitFor({ state: 'visible', timeout: 10000 });
-    } catch (failure) {
-      console.log('SAAS_WORKSPACE_TRACE', JSON.stringify(workspaceTrace), 'PAGE_URL', page.url(), 'PAGE_TEXT', await page.locator('body').innerText());
-      throw failure;
-    }
+    const entryResponsePromise = page.waitForResponse(response => new URL(response.url()).pathname === '/workspace');
+    await page.getByRole('link', { name: 'ورود به فضای کاری' }).click({ noWaitAfter: true });
+    const entryResponse = await entryResponsePromise;
+    assert.equal(entryResponse.status(), 303, JSON.stringify(workspaceTrace));
+    const destination = entryResponse.headers()['location'];
+    const workspaceUrl = new URL(destination);
+    assert.equal(workspaceUrl.origin, origin);
+    assert.match(workspaceUrl.pathname, /^\\/w\\/[0-9a-f-]{36}\\/$/);
+    // Miniflare's browser route fulfiller does not follow a fulfilled 303 navigation
+    // reliably; validate the server redirect above, then load its exact destination.
+    await page.goto(destination);
+    await page.locator('#workspace').waitFor({ state: 'visible' });
     await page.getByRole('heading', { name: 'نشانی اتصال مشترک' }).waitFor();
     const workspace = new URL(page.url()).pathname;
     const workspaceId = workspace.split('/')[2];
