@@ -1,3 +1,16 @@
+# Current production validation — 2026-12-21
+
+This section supersedes the historical 2026-11-13 validation snapshot below for the current main branch. The exact deployed commit is `4a3be17bc335fa30696a57fb9306e8f5377d8cd9`.
+
+- GitHub Actions **Verify and package** completed successfully on the current main commit: [run 50702574158](https://github.com/AlirezaRuohi/IdeaPress/actions/runs/50702574158).
+- GitHub Actions **Verify release contracts** completed successfully on the current main commit: [run 50702574174](https://github.com/AlirezaRuohi/IdeaPress/actions/runs/50702574174). This workflow includes Node checks/tests, personal and SaaS Worker builds/runtime tests, browser/approval tests and WordPress integration checks.
+- The independent SaaS Worker deployment completed successfully for this commit: [run 50702844801](https://github.com/AlirezaRuohi/IdeaPress/actions/runs/50702844801). The personal Worker deployment was intentionally skipped for this SaaS-only commit.
+- Cloudflare read-only inspection confirmed both Workers, their separate D1 databases and queues, and the expected applied migration histories. No production D1 data was modified during this audit.
+- **Outstanding live configuration issue:** the deployed `ideapress-saas` Worker currently has `ENCRYPTION_KEY` but does not have the required `SAAS_ADMIN_PASSWORD` secret. The SaaS code requires this secret to be at least 20 characters for `/admin/api/login`; administrator login therefore cannot succeed until it is configured. The account registration path is separate. The deployment workflow has been hardened to check required secret names before applying remote migrations.
+- This audit did not submit a real WordPress write, perform an actual ChatGPT/Codex OAuth installation, or claim full visual certification across all browsers/languages. Passing CI is not a substitute for those external acceptance checks.
+
+---
+
 # Validation record — 2026-11-13, IdeaPress 0.4.0
 
 - JavaScript/ES-module syntax checks and PHP 8.1 grammar parsing: passed for application, dashboard, scripts and test sources.
