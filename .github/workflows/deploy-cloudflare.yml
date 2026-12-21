@@ -40,7 +40,7 @@ jobs:
             exit 0
           fi
           changed="$(git diff --name-only HEAD^ HEAD)"
-          if printf '%s\\n' "$changed" | grep -Eq '^(cloudflare/(worker\\.js|store\\.js|oauth\\.js|wordpress\\.js|workspace-sql\\.js|migrations/|wrangler\\.example\\.jsonc)|public/|server/|plugin/|package\\.json$|package-lock\\.json$|scripts/(bridge-asset|catalog-contract|cloudflare-deploy)\\.js$)'; then
+          if printf '%s\n' "$changed" | grep -Eq '^(cloudflare/(worker\.js|store\.js|oauth\.js|wordpress\.js|workspace-sql\.js|migrations/|wrangler\.example\.jsonc)|public/|server/|plugin/|package\.json$|package-lock\.json$|scripts/(bridge-asset|catalog-contract|cloudflare-deploy)\.js$)'; then
             echo "should_deploy=true" >> "$GITHUB_OUTPUT"
           else
             echo "should_deploy=false" >> "$GITHUB_OUTPUT"
