@@ -152,7 +152,8 @@ function openOwnerAuth() {
   setMode(location.pathname !== '/signin');
   onForm('#owner-auth', async fields => {
     const { workspace } = await api(register ? '/account/register' : '/account/login', fields);
-    location.assign(continueTo(workspace));
+    // Signing up goes straight into the owner's own workspace; signing in honours ?next.
+    location.assign(register ? workspace : continueTo(workspace));
   });
 }
 
@@ -167,22 +168,21 @@ function renderAccount(data) {
   const workspaceNote = $('#workspace-access-note');
   let workspaceTarget = '';
 
-  const blockedReason = params.get('domain_status');
   let accountDomains = data.domains;
   const refreshWorkspaceAccess = domains => {
     accountDomains = domains;
     const approvedDomain = domains.find(item => item.status === 'approved');
     const pendingDomain = domains.some(item => item.status === 'pending');
     const rejectedDomain = domains.some(item => item.status === 'rejected');
-    workspaceButton.disabled = !approvedDomain;
-    workspaceTarget = '';
-
+    // The workspace is always reachable for its owner; the note only explains what the
+    // WordPress domain list means for connecting a site.
+    workspaceButton.disabled = false;
+    workspaceTarget = data.workspace;
     if (approvedDomain) {
-      workspaceTarget = data.workspace;
       workspaceNote.textContent = t('domainApprovedNote').replace('{host}', approvedDomain.host);
-    } else if (blockedReason === 'rejected' || rejectedDomain) {
+    } else if (rejectedDomain) {
       workspaceNote.textContent = t('domainRejectedNote');
-    } else if (blockedReason === 'pending' || pendingDomain) {
+    } else if (pendingDomain) {
       workspaceNote.textContent = t('domainPendingNote');
     } else {
       workspaceNote.textContent = t('domainNoneNote');

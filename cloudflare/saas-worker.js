@@ -21,6 +21,15 @@ const loginAdmin = z.object({ password: z.string().min(1).max(200) }).strict();
 const passwordChange = z.object({ current: z.string().min(12).max(200), password: z.string().min(12).max(200) }).strict();
 const accountDelete = z.object({ password: z.string().min(12).max(200) }).strict();
 const pageInput = z.coerce.number().int().min(1).max(1000);
+const accessInput = z.object({
+  company: z.string().trim().min(1).max(120),
+  site: z.string().trim().min(1).max(253),
+  country: z.string().trim().max(80).optional(),
+  phone: z.string().trim().max(40).optional(),
+  use_case: z.string().trim().min(1).max(2000)
+}).strict();
+const accessReview = z.object({ status: z.enum(['approved', 'rejected']), note: z.string().trim().max(500).optional() }).strict();
+const accessPattern = new RegExp('^/admin/api/access-requests/(' + uuid + ')$');
 
 const error = (message, status) => Object.assign(Error(message), { status });
 const notFound = () => error('موردی پیدا نشد.', 404);
@@ -85,6 +94,8 @@ function routing(rows, id, origin) {
   return { id, path, base: origin + path, epoch: rows[0].auth_epoch, hosts: rows.map(r => r.host).filter(Boolean) };
 }
 
+
+
 function credentialsRedirect(url, path) {
   const target = new URL('/signin', url.origin);
   target.searchParams.set('next', path + '/' + url.search);
@@ -113,10 +124,6 @@ export function createSaasWorker() {
           if (!owner) return protect(Response.redirect(new URL('/signin', origin), 303));
           const ownerWorkspace = routing(await accounts.routing(owner.id), owner.id, origin);
           if (!ownerWorkspace) throw notFound();
-          if (!ownerWorkspace.hosts.length) {
-            const status = await accounts.domainStatus(owner.id);
-            return protect(Response.redirect(new URL('/account?domain_status=' + status, origin), 303));
-          }
           return protect(Response.redirect(new URL('/w/' + owner.id + '/', origin), 303));
         }
 
@@ -133,13 +140,13 @@ export function createSaasWorker() {
           if (!workspace) throw notFound();
           workspace.owner = owner?.id === id;
           if (!workspace.hosts.length) {
-            if (workspace.owner) {
-              const status = await accounts.domainStatus(id);
-              return protect(Response.redirect(new URL('/account?domain_status=' + status, origin), 303));
+            // A workspace has no WordPress site yet: the owner may open it so they can connect
+            // their first site from inside the dashboard, while other visitors stay locked out.
+            if (!workspace.owner) {
+              if (owner) throw denied();
+              if (innerPath === '/') return credentialsRedirect(url, workspace.path);
+              throw denied();
             }
-            if (owner) throw denied();
-            if (innerPath === '/') return credentialsRedirect(url, workspace.path);
-            throw denied();
           }
           if (innerPath === '/' && !workspace.owner) {
             if (owner) throw denied();
@@ -189,7 +196,15 @@ export function createSaasWorker() {
           }
           if (path === '/account/me' && method === 'GET') {
             const user = await accounts.owner(ownerToken);
-            return user ? json({ user, workspace: '/w/' + user.id + '/', domains: await accounts.domains(user.id) }) : json({ user: null });
+            return user ? json({ user, workspace: '/w/' + user.id + '/', domains: await accounts.domains(user.id), access: await accounts.accessRequest(user.id) }) : json({ user: null });
+          }
+          if (path === '/account/access' && method === 'POST') {
+            const user = await accounts.owner(ownerToken);
+            if (!user) throw denied();
+            await accounts.rate('access:' + user.id, 5, 60 * 60 * 1000);
+            const values = await input(request, accessInput);
+            const id = await accounts.submitAccessRequest(user.id, values);
+            return json({ ok: true, id }, 201);
           }
           if (path === '/account/domains' && method === 'POST') {
             const user = await accounts.owner(ownerToken);
@@ -253,6 +268,16 @@ export function createSaasWorker() {
           }
           if (path === '/admin/api/domains' && method === 'GET') {
             return json({ items: await accounts.pendingDomains(pageInput.parse(searchParams.get('page') || 1)) });
+          }
+          if (path === '/admin/api/access-requests' && method === 'GET') {
+            const status = z.enum(['', 'pending', 'approved', 'rejected']).parse(searchParams.get('status') || 'pending');
+            return json({ items: await accounts.accessRequests(pageInput.parse(searchParams.get('page') || 1), status) });
+          }
+          const accessReviewPath = accessPattern.exec(path);
+          if (accessReviewPath && method === 'PUT') {
+            const values = await input(request, accessReview);
+            if (!await accounts.reviewAccessRequest(accessReviewPath[1], values.status, values.note || '')) throw notFound();
+            return json({ ok: true });
           }
           const profile = profilePattern.exec(path);
           if (profile) {
@@ -328,6 +353,8 @@ export class IdeaPressWorkspace extends DurableObject {
     return {
       DB: this.db, ASSETS: env.ASSETS,
       ENCRYPTION_KEY: createHmac('sha256', env.ENCRYPTION_KEY).update('ideapress-workspace:' + workspace.id).digest('hex'),
+      // A workspace without an approved domain has no host list yet; its owner may
+      // connect any public HTTPS WordPress site, validated by the worker's SSRF checks.
       WP_ALLOWED_HOSTS: workspace.hosts.join(','),
       BROWSER: env.BROWSER, PAGESPEED_API_KEY: env.PAGESPEED_API_KEY,
       JOBS: env.JOBS && { send: body => env.JOBS.send({ ...body, account_id: workspace.id }) },

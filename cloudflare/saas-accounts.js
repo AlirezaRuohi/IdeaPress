@@ -106,6 +106,43 @@ export function createAccounts(db, passwordPepper) {
       if (rows.some(row => row.status === 'pending')) return 'pending';
       return rows.length ? 'rejected' : 'none';
     },
+    async accessRequest(id) {
+      return first('SELECT id,status,company,site,country,phone,use_case,created,reviewed,note FROM saas_access_requests WHERE account_id=? ORDER BY created DESC LIMIT 1', id);
+    },
+    async submitAccessRequest(id, { company, site, country = '', phone = '', use_case }) {
+      const existing = await first('SELECT id,status FROM saas_access_requests WHERE account_id=? ORDER BY created DESC LIMIT 1', id);
+      if (existing && existing.status !== 'rejected') {
+        throw conflict(existing.status === 'pending' ? 'درخواست دسترسی شما در صف بررسی است.' : 'دسترسی شما از قبل تأیید شده است.');
+      }
+      const requestId = randomUUID();
+      await db.batch([
+        query('INSERT INTO saas_access_requests (id,account_id,status,company,site,country,phone,use_case,created) VALUES (?,?,?,?,?,?,?,?,?)',
+          requestId, id, 'pending', company, site, country, phone, use_case, Date.now()),
+        event(id, 'access_requested', site)
+      ]);
+      return requestId;
+    },
+    async accessRequests(page = 1, status = 'pending') {
+      return all(`SELECT r.id,r.account_id,r.status,r.company,r.site,r.country,r.phone,r.use_case,r.created,r.reviewed,
+        a.name,a.email FROM saas_access_requests r JOIN saas_accounts a ON a.id=r.account_id
+        WHERE (?='' OR r.status=?)
+        ORDER BY r.created DESC,r.id LIMIT 25 OFFSET ?`, status, status, (page - 1) * 25);
+    },
+    async reviewAccessRequest(requestId, status, note = '') {
+      const request = await first('SELECT id,account_id,status FROM saas_access_requests WHERE id=?', requestId);
+      if (!request) return false;
+      if (request.status === status) return true;
+      const now = Date.now();
+      await db.batch([
+        query('UPDATE saas_access_requests SET status=?,reviewed=?,note=? WHERE id=?', status, now, note, requestId),
+        event(request.account_id, 'access_' + status, note)
+      ]);
+      return true;
+    },
+    async accessStatus(id) {
+      const request = await first('SELECT status FROM saas_access_requests WHERE account_id=? ORDER BY created DESC LIMIT 1', id);
+      return request ? request.status : 'none';
+    },
     async requestDomain(id, host) {
       const added = await run(`INSERT INTO saas_domains (account_id,host,created)
         SELECT ?,?,? WHERE (SELECT count(*) FROM saas_domains WHERE account_id=?) < 20
@@ -136,6 +173,7 @@ export function createAccounts(db, passwordPepper) {
       await db.batch([
         query('DELETE FROM saas_sessions WHERE account_id=?', id),
         query('DELETE FROM saas_domains WHERE account_id=?', id),
+        query('DELETE FROM saas_access_requests WHERE account_id=?', id),
         query('DELETE FROM saas_events WHERE account_id=?', id),
         query('DELETE FROM saas_accounts WHERE id=?', id)
       ]);
@@ -146,7 +184,8 @@ export function createAccounts(db, passwordPepper) {
       const args = [status, status, queryText, queryText];
       const [items, total, stats] = await Promise.all([
         all(`SELECT id,name,email,status,created,last_login,
-          (SELECT count(*) FROM saas_domains WHERE account_id=saas_accounts.id AND status='approved') AS domains
+          (SELECT count(*) FROM saas_domains WHERE account_id=saas_accounts.id AND status='approved') AS domains,
+          (SELECT status FROM saas_access_requests WHERE account_id=saas_accounts.id ORDER BY created DESC LIMIT 1) AS access
           FROM saas_accounts ${where} ORDER BY created DESC,id DESC LIMIT 25 OFFSET ?`, ...args, (page - 1) * 25),
         first(`SELECT count(*) AS value FROM saas_accounts ${where}`, ...args),
         first(`SELECT count(*) AS total,count(*) FILTER(WHERE status='active') AS active,
@@ -160,6 +199,7 @@ export function createAccounts(db, passwordPepper) {
       return user ? {
         user,
         domains: await this.domains(id),
+        access: await this.accessRequest(id),
         events: await all('SELECT action,detail,created FROM saas_events WHERE account_id=? ORDER BY id DESC LIMIT 25', id)
       } : null;
     },

@@ -10,6 +10,7 @@ import { pluginArchive, pluginVersion } from '../server/plugin-content.js';
 import { createD1Store } from './store.js';
 import { createWorkerOAuth, OAuthError } from './oauth.js';
 import { createWorkerWordPress, readBounded, validateWorkerSite } from './wordpress.js';
+import { normalizeSite } from '../server/urls.js';
 import {createQuota} from '../server/quota.js';
 import {createJobRunner} from '../server/jobs.js';
 import {readUpload} from '../server/uploads.js';
@@ -21,7 +22,7 @@ function configuration(env,request,workspace){
  if((!workspace&&u.pathname!=='/')||u.search||u.hash||u.username||u.password||!(u.protocol==='https:'||(u.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(u.hostname))))throw error('Invalid PUBLIC_URL',503);
  if((!workspace&&(!env.ADMIN_PASSWORD||env.ADMIN_PASSWORD.length<16))||!/^([a-f0-9]{64})$/i.test(env.ENCRYPTION_KEY||''))throw error('Configure ADMIN_PASSWORD and ENCRYPTION_KEY as Worker secrets.',503);
  if(!env.DB)throw error('Bind the D1 database as DB and apply migrations.',503);
- return {origin,httpOrigin:u.origin,allowedHosts:(env.WP_ALLOWED_HOSTS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean)};
+ return {origin,httpOrigin:u.origin,allowAnyHost:!!workspace&&!String(env.WP_ALLOWED_HOSTS||'').trim(),allowedHosts:(env.WP_ALLOWED_HOSTS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean)};
 }
 const cookie=request=>(request.headers.get('cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('ideapress_session='))?.slice(18);
 const cookieHeader=(value,origin,age=28800)=>`ideapress_session=${value}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${age}${origin.startsWith('https:')?'; Secure':''}`;
@@ -41,8 +42,8 @@ function decorate(response,origin,isOAuth){
 export function createWorker({wordpressFactory=createWorkerWordPress}={}){
  const runtimes=new WeakMap();
  function getRuntime(env,config){let runtime=runtimes.get(env.DB);if(!runtime||runtime.origin!==config.origin||runtime.key!==env.ENCRYPTION_KEY||runtime.hosts!==(env.WP_ALLOWED_HOSTS||'')){
-  const store=createD1Store(env.DB,env.ENCRYPTION_KEY),wp=wordpressFactory(config.allowedHosts),oauth=createWorkerOAuth(store,config.origin),quota=createQuota(store,env);
-  const engine=createTools(store,wp,config.origin,{pagespeedKey:env.PAGESPEED_API_KEY,browserBinding:env.BROWSER,cloudflareAccountId:env.BROWSER_ACCOUNT_ID,browserToken:env.BROWSER_API_TOKEN,unsplashKey:env.UNSPLASH_ACCESS_KEY},{quota,jobs:!!env.JOBS,connections:()=>oauth.connections(),trustedMediaActor:actor=>isTrustedMediaActor(actor,oauth.getClient),validateConnectionUrl:url=>{validateConnectionUrl(url,config.allowedHosts);return validateWorkerSite(url,config.allowedHosts);}});
+  const store=createD1Store(env.DB,env.ENCRYPTION_KEY),wp=wordpressFactory(config.allowedHosts,{allowAnyHost:config.allowAnyHost}),oauth=createWorkerOAuth(store,config.origin),quota=createQuota(store,env);
+  const engine=createTools(store,wp,config.origin,{pagespeedKey:env.PAGESPEED_API_KEY,browserBinding:env.BROWSER,cloudflareAccountId:env.BROWSER_ACCOUNT_ID,browserToken:env.BROWSER_API_TOKEN,unsplashKey:env.UNSPLASH_ACCESS_KEY},{quota,jobs:!!env.JOBS,connections:()=>oauth.connections(),trustedMediaActor:actor=>isTrustedMediaActor(actor,oauth.getClient),validateConnectionUrl:url=>{const hosts=config.allowAnyHost?[]:config.allowedHosts;validateConnectionUrl(url,hosts);return normalizeSite(url,hosts);}});
   runtime={store,wp,oauth,quota,engine,jobs:createJobRunner({store,engine,quota,queue:env.JOBS}),origin:config.origin,key:env.ENCRYPTION_KEY,hosts:env.WP_ALLOWED_HOSTS||''};engine.attachJobs(runtime.jobs);runtimes.set(env.DB,runtime);
  }return runtime;}
  return {
@@ -108,7 +109,7 @@ export function createWorker({wordpressFactory=createWorkerWordPress}={}){
      else if(/^\/api\/connections\/[^/]+\/(check|resume|cancel)$/.test(path)&&method==='POST')response=json(await tools().siteConnections.action(path.split('/')[3],path.split('/').at(-1)));
      else if(path==='/api/sites'&&method==='GET')response=json(await store.sites());
      else if(path==='/api/sites'&&method==='POST'){
-      const a=z.object({name:z.string().min(1).max(200),url:z.string().url(),username:z.string().min(1).max(200),password:z.string().min(8).max(500)}).strict().parse(await body(request));a.url=validateWorkerSite(a.url,config.allowedHosts);
+      const a=z.object({name:z.string().min(1).max(200),url:z.string().url(),username:z.string().min(1).max(200),password:z.string().min(8).max(500)}).strict().parse(await body(request));a.url=validateWorkerSite(a.url,config.allowedHosts,{allowAnyHost:config.allowAnyHost});
       await wp(a,'/wp/v2/users/me?context=edit');const info=await wp(a,'/ideapress/v1/info');const id=await store.addSite(a);await store.audit(id,'connect','succeeded');response=json({id,info},201);
      }
      else if(/^\/api\/sites\/[^/]+$/.test(path)&&method==='DELETE'){const id=path.split('/').at(-1);response=json(await tools().siteConnections.disconnect(id));}

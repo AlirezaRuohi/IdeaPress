@@ -1,8 +1,8 @@
 import { Buffer } from 'node:buffer';
 import { normalizeSite, publicIP } from '../server/urls.js';
 
-export function validateWorkerSite(value,allowedHosts){
- if(!allowedHosts.length)throw Object.assign(new Error('Set WP_ALLOWED_HOSTS to your WordPress hostnames first.'),{status:409});
+export function validateWorkerSite(value,allowedHosts,{allowAnyHost=false}={}){
+ if(!allowedHosts.length&&!allowAnyHost)throw Object.assign(new Error('Set WP_ALLOWED_HOSTS to your WordPress hostnames first.'),{status:409});
  const normalized=normalizeSite(value,allowedHosts),u=new URL(normalized),host=u.hostname.replace(/^\[|\]$/g,'');
  if(!host.includes('.')&&!host.includes(':')||/(^|\.)(local|localhost|test|internal|invalid)$/i.test(host)||((host.includes(':')||/^[\d.]+$/.test(host))&&!publicIP(host)))throw Object.assign(new Error('Public WordPress hostname required'),{status:400});
  return normalized;
@@ -28,9 +28,9 @@ async function publicDNS(hostname,fetcher){
  const addresses=responses.flatMap(r=>(r.Answer||[]).filter(a=>a.type===1||a.type===28).map(a=>a.data));
  if(!addresses.length||addresses.some(ip=>!publicIP(ip)))throw new Error('Private or reserved network destination refused');
 }
-export function createWorkerWordPress(allowedHosts,fetcher=fetch){
+export function createWorkerWordPress(allowedHosts,fetcher=fetch,{allowAnyHost=false}={}){
  return async(site,route,method='GET',body)=>{
-  const base=validateWorkerSite(site.url,allowedHosts);
+  const base=validateWorkerSite(site.url,allowedHosts,{allowAnyHost});
   if(!/^\/(wp\/v2|ideapress\/v1)\/[a-z0-9_/?=&%.,-]+$/i.test(route)||route.includes('..'))throw new Error('Invalid WordPress route');
   await publicDNS(new URL(base).hostname,fetcher);
   const r=await fetcher(base+'/wp-json'+route,{method,headers:{...(!site.publicOnly?{authorization:'Basic '+Buffer.from(site.username+':'+site.password).toString('base64')} : {}),accept:'application/json',...(body===undefined?{}:{'content-type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),redirect:'manual',signal:AbortSignal.timeout(30000)});
