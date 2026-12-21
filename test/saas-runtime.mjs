@@ -197,7 +197,7 @@ try {
   assert.equal(list.items.length, 1);
   assert.equal(list.stats.active, 2);
   assert(!JSON.stringify(list).includes('password_hash'));
-  assert.equal((await call(alice.workspace + 'api/sites', { cookie: admin })).status, 401);
+  assert.equal((await call(alice.workspace + 'api/sites', { cookie: admin })).status, 403, 'An admin session cannot bypass the owner workspace approval gate');
   assert.equal((await submit('/account/domains', alice.cookie, { host: '127.0.0.1' })).status, 400);
 
   const aliceSite = await connect(alice, 'one.example.com', admin);
