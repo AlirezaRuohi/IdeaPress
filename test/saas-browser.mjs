@@ -42,7 +42,10 @@ export async function checkBrowser(runtime, origin, adminPassword, ownerPassword
     const destination = entryResponse.headers()['location'];
     const workspaceUrl = new URL(destination);
     assert.equal(workspaceUrl.origin, origin);
-    assert.match(workspaceUrl.pathname, /^\\/w\\/[0-9a-f-]{36}\\/$/);
+    const destinationParts = workspaceUrl.pathname.split('/').filter(Boolean);
+    assert.equal(destinationParts[0], 'w');
+    assert.match(destinationParts[1] || '', /^[0-9a-f-]{36}$/);
+    assert.equal(workspaceUrl.pathname, `/w/${destinationParts[1]}/`);
     // Miniflare's browser route fulfiller does not follow a fulfilled 303 navigation
     // reliably; validate the server redirect above, then load its exact destination.
     await page.goto(destination);
