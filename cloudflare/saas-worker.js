@@ -355,6 +355,8 @@ export class IdeaPressWorkspace extends DurableObject {
       ENCRYPTION_KEY: createHmac('sha256', env.ENCRYPTION_KEY).update('ideapress-workspace:' + workspace.id).digest('hex'),
       // A workspace without an approved domain has no host list yet; its owner may
       // connect any public HTTPS WordPress site, validated by the worker's SSRF checks.
+      // An owner may connect a WordPress site before any domain is approved, so the
+      // workspace worker falls back to its own public-host SSRF checks.
       WP_ALLOWED_HOSTS: workspace.hosts.join(','),
       BROWSER: env.BROWSER, PAGESPEED_API_KEY: env.PAGESPEED_API_KEY,
       JOBS: env.JOBS && { send: body => env.JOBS.send({ ...body, account_id: workspace.id }) },
