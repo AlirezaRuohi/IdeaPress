@@ -80,7 +80,9 @@ async function connect(account, host, admin) {
   const url = 'https://' + host;
   const route = account.workspace;
   await value(await submit('/account/domains', account.cookie, { host }), 201);
-  assert.equal((await submit(route + 'api/connections', account.cookie, { site_url: url })).status, 409);
+  const blockedConnection = await submit(route + 'api/connections', account.cookie, { site_url: url });
+  assert.equal(blockedConnection.status, 303, 'Workspace APIs remain blocked until a domain is approved');
+  assert.equal(new URL(blockedConnection.headers.get('location')).pathname, '/account');
   await value(await submit('/admin/api/users/' + account.id + '/domains', admin, { host, status: 'approved' }, 'PUT'));
   const pending = await value(await submit(route + 'api/connections', account.cookie, { site_url: url, access: 'read' }));
   assert.equal(pending.phase, 'authorization', JSON.stringify(pending));
@@ -156,14 +158,18 @@ try {
   assert.equal((await call('/account/register', { method: 'POST', origin: 'https://unrelated.example.com', data: {} })).status, 403);
   const alice = await signup('کاربر اول', 'alice@example.com');
   const bob = await signup('کاربر دوم', 'bob@example.com');
-  const tenantLanding = await call(alice.workspace, { cookie: alice.cookie });
-  assert.equal(tenantLanding.status, 200, 'Tenant root must serve the workspace document without redirecting to the public site');
-  assert.match(await tenantLanding.text(), /id="workspace"/, 'Tenant root serves the actual IdeaPress workspace HTML');
+  const lockedLanding = await call(alice.workspace, { cookie: alice.cookie });
+  assert.equal(lockedLanding.status, 303, 'An owner without an approved domain cannot open the tenant dashboard');
+  assert.equal(new URL(lockedLanding.headers.get('location')).pathname, '/account');
+  assert.equal(new URL(lockedLanding.headers.get('location')).searchParams.get('domain_status'), 'pending');
   const anonymousLanding = await call(alice.workspace);
-  assert.equal(anonymousLanding.status, 303, 'Tenant root still requires an owner session');
+  assert.equal(anonymousLanding.status, 303, 'Anonymous tenant visitors still go through sign-in');
+  const lockedTenantApi = await call(alice.workspace + 'api/sites', { cookie: alice.cookie });
+  assert.equal(lockedTenantApi.status, 303, 'Tenant APIs remain blocked before domain approval');
   const workspaceEntry = await call('/workspace', { cookie: alice.cookie });
   assert.equal(workspaceEntry.status, 303);
-  assert.equal(new URL(workspaceEntry.headers.get('location')).pathname, alice.workspace);
+  assert.equal(new URL(workspaceEntry.headers.get('location')).pathname, '/account');
+  assert.equal(new URL(workspaceEntry.headers.get('location')).searchParams.get('domain_status'), 'pending');
   const anonymousWorkspaceEntry = await call('/workspace');
   assert.equal(anonymousWorkspaceEntry.status, 303);
   assert.equal(new URL(anonymousWorkspaceEntry.headers.get('location')).pathname, '/signin');
@@ -195,6 +201,12 @@ try {
   assert.equal((await submit('/account/domains', alice.cookie, { host: '127.0.0.1' })).status, 400);
 
   const aliceSite = await connect(alice, 'one.example.com', admin);
+  const approvedWorkspaceEntry = await call('/workspace', { cookie: alice.cookie });
+  assert.equal(approvedWorkspaceEntry.status, 303, 'Workspace entry is enabled after domain approval');
+  assert.equal(new URL(approvedWorkspaceEntry.headers.get('location')).pathname, alice.workspace);
+  const tenantLanding = await call(alice.workspace, { cookie: alice.cookie });
+  assert.equal(tenantLanding.status, 200, 'Approved tenant root serves the workspace document');
+  assert.match(await tenantLanding.text(), /id="workspace"/);
   const bobSite = await connect(bob, 'two.example.com', admin);
   assert.notEqual(aliceSite, bobSite);
   assert.deepEqual((await value(await call(alice.workspace + 'api/sites', { cookie: alice.cookie }))).map(s => s.id), [aliceSite]);
