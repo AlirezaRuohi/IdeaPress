@@ -53,20 +53,19 @@ export async function checkBrowser(runtime, origin, adminPassword, ownerPassword
     await page.goto(origin + '/account');
     const approvedWorkspaceButton = page.getByRole('button', { name: 'ورود به فضای کاری' });
     assert.equal(await approvedWorkspaceButton.isDisabled(), false, 'Workspace entry becomes enabled after domain approval');
-    const entryResponsePromise = page.waitForResponse(response => new URL(response.url()).pathname === '/workspace');
+    const entryResponsePromise = page.waitForResponse(response => {
+      const pathname = new URL(response.url()).pathname;
+      return /^\\/w\\/[0-9a-f-]{36}\\/$/.test(pathname);
+    });
     await approvedWorkspaceButton.click({ noWaitAfter: true });
     const entryResponse = await entryResponsePromise;
-    assert.equal(entryResponse.status(), 303, JSON.stringify(workspaceTrace));
-    const destination = entryResponse.headers()['location'];
-    const workspaceUrl = new URL(destination);
+    assert.equal(entryResponse.status(), 200, JSON.stringify(workspaceTrace));
+    const workspaceUrl = new URL(entryResponse.url());
     assert.equal(workspaceUrl.origin, origin);
     const destinationParts = workspaceUrl.pathname.split('/').filter(Boolean);
     assert.equal(destinationParts[0], 'w');
     assert.match(destinationParts[1] || '', /^[0-9a-f-]{36}$/);
     assert.equal(workspaceUrl.pathname, `/w/${destinationParts[1]}/`);
-    // Miniflare's browser route fulfiller does not follow a fulfilled 303 navigation
-    // reliably; validate the server redirect above, then load its exact destination.
-    await page.goto(destination);
     await page.locator('#workspace').waitFor({ state: 'visible' });
     await page.getByRole('heading', { name: 'نشانی اتصال مشترک' }).waitFor();
     const workspace = new URL(page.url()).pathname;
