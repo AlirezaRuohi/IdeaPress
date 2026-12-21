@@ -36,6 +36,12 @@ export async function checkBrowser(runtime, origin, adminPassword, ownerPassword
     const workspaceButton = page.getByRole('button', { name: 'ورود به فضای کاری' });
     assert(await workspaceButton.isDisabled(), 'Workspace entry stays disabled while the domain is awaiting review');
     await page.getByText('درخواست دامنه در انتظار بررسی مدیر است. پس از تأیید، دکمهٔ ورود فعال می‌شود.', { exact: true }).waitFor();
+    assert(await page.getByRole('button', { name: 'خروج از همهٔ دستگاه‌ها' }).isVisible(), 'Account security actions are visible');
+    await page.getByRole('button', { name: 'حذف حساب' }).click();
+    const deleteDialog = page.locator('#delete-dialog');
+    await deleteDialog.getByLabel('رمز فعلی', { exact: true }).fill(ownerPassword);
+    await deleteDialog.getByRole('button', { name: 'بستن' }).click();
+    await deleteDialog.waitFor({ state: 'hidden' });
     const blockedEntry = await runtime.dispatchFetch(origin + '/workspace', {
       headers: { cookie: (await context.cookies(origin)).map(item => item.name + '=' + item.value).join('; ') },
       redirect: 'manual'
@@ -86,6 +92,22 @@ export async function checkBrowser(runtime, origin, adminPassword, ownerPassword
     await profile.getByRole('button', { name: 'بستن' }).click();
     await page.setViewportSize({ width: 390, height: 844 });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Admin layout fits the mobile viewport');
+    // Theme toggle persists across reloads; the language picker switches direction for RTL/LTR locales.
+    const themeButton = page.locator('[data-theme-toggle]');
+    const beforeTheme = await page.evaluate(() => document.documentElement.dataset.theme || 'system');
+    await themeButton.click();
+    const afterTheme = await page.evaluate(() => document.documentElement.dataset.theme || 'system');
+    assert.notEqual(afterTheme, beforeTheme, 'The theme toggle changes the active theme');
+    await page.reload();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme || 'system'), afterTheme,
+      'The chosen theme survives a reload');
+    const picker = page.locator('[data-language-picker]');
+    await picker.selectOption('en');
+    await page.waitForFunction(() => document.documentElement.dir === 'ltr' && document.documentElement.lang === 'en');
+    await page.getByRole('heading', { name: 'IdeaPress users' }).waitFor();
+    await picker.selectOption('fa');
+    await page.waitForFunction(() => document.documentElement.dir === 'rtl' && document.documentElement.lang === 'fa');
+    await page.getByRole('heading', { name: 'کاربران IdeaPress' }).waitFor();
     await page.goto(origin + '/account');
     await page.getByRole('heading', { name: 'ساخت حساب' }).waitFor();
     assert.deepEqual(errors, []);

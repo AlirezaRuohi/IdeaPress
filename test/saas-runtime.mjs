@@ -139,7 +139,9 @@ try {
   const db = await runtime.getD1Database('ACCOUNTS');
   const migration = readFileSync('cloudflare/saas-migrations/0001_accounts.sql', 'utf8');
   await db.batch(migration.split(';').map(sql => sql.trim()).filter(Boolean).map(sql => db.prepare(sql)));
-  assert.match(await (await call('/')).text(), /ساخت حساب/);
+  const landing = await (await call('/')).text();
+  assert.match(landing, /data-i18n="authHeadingRegister"/);
+  assert.match(landing, /id="workspace-link"/);
 
   // The missing optional admin credential must not take public health or user signup offline.
   const isolated = await new Miniflare({ ...options, d1Persist: noAdminDir, durableObjectsPersist: noAdminDir, bindings: {
@@ -161,7 +163,8 @@ try {
   const lockedLanding = await call(alice.workspace, { cookie: alice.cookie });
   assert.equal(lockedLanding.status, 303, 'An owner without an approved domain cannot open the tenant dashboard');
   assert.equal(new URL(lockedLanding.headers.get('location')).pathname, '/account');
-  assert.equal(new URL(lockedLanding.headers.get('location')).searchParams.get('domain_status'), 'pending');
+  assert.equal(new URL(lockedLanding.headers.get('location')).searchParams.get('domain_status'), 'none',
+    'An account without any domain request is told to register one first');
   const anonymousLanding = await call(alice.workspace);
   assert.equal(anonymousLanding.status, 303, 'Anonymous tenant visitors still go through sign-in');
   const lockedTenantApi = await call(alice.workspace + 'api/sites', { cookie: alice.cookie });
@@ -169,7 +172,7 @@ try {
   const workspaceEntry = await call('/workspace', { cookie: alice.cookie });
   assert.equal(workspaceEntry.status, 303);
   assert.equal(new URL(workspaceEntry.headers.get('location')).pathname, '/account');
-  assert.equal(new URL(workspaceEntry.headers.get('location')).searchParams.get('domain_status'), 'pending');
+  assert.equal(new URL(workspaceEntry.headers.get('location')).searchParams.get('domain_status'), 'none');
   const anonymousWorkspaceEntry = await call('/workspace');
   assert.equal(anonymousWorkspaceEntry.status, 303);
   assert.equal(new URL(anonymousWorkspaceEntry.headers.get('location')).pathname, '/signin');
@@ -244,6 +247,40 @@ try {
   assert.equal((await call(alice.workspace + 'api/sites', { cookie: session(again) })).status, 200);
   const logs = await value(await call('/admin/api/users/' + alice.id, { cookie: admin }));
   assert.deepEqual(logs.events.map(item => item.action), ['active', 'suspended', 'domain_approved']);
+
+  // Account security: a wrong current password is refused, a change rotates the hash and
+  // invalidates every other device, and account deletion needs the password.
+  const wrongChange = await submit('/account/password', alice.cookie, { current: 'wrong-current-passphrase', password: 'new-owner-passphrase-longer' });
+  assert.equal(wrongChange.status, 403);
+  const oldSession = alice.cookie;
+  const secondLogin = await submit('/account/login', null, { email: alice.email, password: ownerPassword });
+  await value(secondLogin);
+  const secondDevice = session(secondLogin);
+  const changed = await submit('/account/password', secondDevice, { current: ownerPassword, password: 'new-owner-passphrase-longer' });
+  await value(changed);
+  assert.equal((await value(await call('/account/me', { cookie: session(changed) }))).user.email, alice.email,
+    'The device that changed the password keeps a fresh session');
+  assert.equal((await value(await call('/account/me', { cookie: oldSession }))).user, null,
+    'Other devices are signed out after a password change');
+  assert.equal((await submit('/account/login', null, { email: alice.email, password: ownerPassword })).status, 401);
+  const relogin = await submit('/account/login', null, { email: alice.email, password: 'new-owner-passphrase-longer' });
+  await value(relogin);
+  const thirdLogin = await submit('/account/login', null, { email: alice.email, password: 'new-owner-passphrase-longer' });
+  await value(thirdLogin);
+  const thirdDevice = session(thirdLogin);
+  await value(await submit('/account/sessions', session(relogin), {}, 'DELETE'));
+  assert.equal((await value(await call('/account/me', { cookie: thirdDevice }))).user, null,
+    'Sign out everywhere ends every owner session');
+  const freshLogin = await submit('/account/login', null, { email: alice.email, password: 'new-owner-passphrase-longer' });
+  await value(freshLogin);
+  const fresh = session(freshLogin);
+  const wrongDelete = await submit('/account', fresh, { password: ownerPassword }, 'DELETE');
+  assert.equal(wrongDelete.status, 403);
+  await value(await submit('/account', fresh, { password: 'new-owner-passphrase-longer' }, 'DELETE'));
+  assert.equal((await submit('/account/login', null, { email: alice.email, password: 'new-owner-passphrase-longer' })).status, 401,
+    'A deleted account can no longer sign in');
+  const deleted = await db.prepare('SELECT count(*) AS n FROM saas_domains WHERE account_id=?').bind(alice.id).first();
+  assert.equal(deleted.n, 0, 'Deleting an account removes its domains');
 
   await runtime.dispose();
   runtime = new Miniflare(options);

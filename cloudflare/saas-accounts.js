@@ -7,6 +7,7 @@ const scheme = 'pbkdf2-sha256-hmac-sha256-v1';
 const separator = String.fromCharCode(36);
 const sampleHash = [scheme, rounds, '0'.repeat(32), '0'.repeat(64)].join(separator);
 const authenticationError = () => Object.assign(new Error('اطلاعات ورود معتبر نیست.'), { status: 401 });
+const conflict = message => Object.assign(new Error(message), { status: 409 });
 const minute = 60000;
 
 async function derive(password, salt, pepper) {
@@ -22,6 +23,20 @@ async function derive(password, salt, pepper) {
     name: 'PBKDF2', hash: 'SHA-256', salt: Uint8Array.fromHex(salt), iterations: rounds
   }, key, 256);
   return new Uint8Array(bits).toHex();
+}
+
+async function hashPassword(password, pepper, salt = randomBytes(16).toString('hex')) {
+  return [scheme, rounds, salt, await derive(password, salt, pepper)].join(separator);
+}
+
+/** Compare a candidate password with a stored hash without leaking timing. */
+async function matchesPassword(stored, password, pepper) {
+  const [storedScheme, storedRounds, storedSalt, storedHash] = (stored || sampleHash).split(separator);
+  const supported = storedScheme === scheme && storedRounds === String(rounds)
+    && /^[a-f0-9]{32}$/i.test(storedSalt || '') && /^[a-f0-9]{64}$/i.test(storedHash || '');
+  const salt = supported ? storedSalt : '0'.repeat(32);
+  const expected = supported ? storedHash : '0'.repeat(64);
+  return equal(await derive(password, salt, pepper), expected) && supported;
 }
 
 export function createAccounts(db, passwordPepper) {
@@ -44,24 +59,18 @@ export function createAccounts(db, passwordPepper) {
       if (record.count > limit) throw Object.assign(new Error('تعداد درخواست‌ها زیاد است. کمی بعد دوباره تلاش کنید.'), { status: 429 });
     },
     async register({ name, email, password }) {
-      const salt = randomBytes(16).toString('hex');
-      const hash = [scheme, rounds, salt, await derive(password, salt, passwordPepper)].join(separator);
+      const hash = await hashPassword(password, passwordPepper);
       const id = randomUUID();
       const result = await run(
         'INSERT INTO saas_accounts (id,email,name,password_hash,created) VALUES (?,?,?,?,?) ON CONFLICT(email) DO NOTHING',
         id, email, name, hash, Date.now()
       );
-      if (result.meta.changes !== 1) throw Object.assign(new Error('ثبت‌نام انجام نشد. اگر حساب داری، وارد شو.'), { status: 409 });
+      if (result.meta.changes !== 1) throw conflict('ثبت‌نام انجام نشد. اگر حساب داری، وارد شو.');
       return id;
     },
     async login(email, password) {
       const account = await first('SELECT id, password_hash, status FROM saas_accounts WHERE email=?', email);
-      const [storedScheme, storedRounds, storedSalt, storedHash] = (account?.password_hash || sampleHash).split(separator);
-      const supported = storedScheme === scheme && storedRounds === String(rounds)
-        && /^[a-f0-9]{32}$/i.test(storedSalt || '') && /^[a-f0-9]{64}$/i.test(storedHash || '');
-      const salt = supported ? storedSalt : '0'.repeat(32);
-      const expected = supported ? storedHash : '0'.repeat(64);
-      if (!equal(await derive(password, salt, passwordPepper), expected) || !supported || account?.status !== 'active') {
+      if (!await matchesPassword(account?.password_hash, password, passwordPepper) || account?.status !== 'active') {
         throw authenticationError();
       }
       await run('UPDATE saas_accounts SET last_login=? WHERE id=? AND status=\'active\'', Date.now(), account.id);
@@ -86,15 +95,50 @@ export function createAccounts(db, passwordPepper) {
       return !!raw && !!await first("SELECT hash FROM saas_sessions WHERE hash=? AND role='admin' AND expires>?", digest(raw), Date.now());
     },
     logout: raw => raw ? run('DELETE FROM saas_sessions WHERE hash=?', digest(raw)) : null,
+    logoutAll: id => run("DELETE FROM saas_sessions WHERE account_id=? AND role='owner'", id),
     routing: id => all(`SELECT a.status,a.auth_epoch,d.host
       FROM saas_accounts a LEFT JOIN saas_domains d ON d.account_id=a.id AND d.status='approved'
       WHERE a.id=?`, id),
     domains: id => all('SELECT host,status,created FROM saas_domains WHERE account_id=? ORDER BY created DESC', id),
+    // "pending" while a request awaits review, "rejected" when every request was declined, "none" for no request yet.
+    async domainStatus(id) {
+      const rows = await all('SELECT status FROM saas_domains WHERE account_id=?', id);
+      if (rows.some(row => row.status === 'pending')) return 'pending';
+      return rows.length ? 'rejected' : 'none';
+    },
     async requestDomain(id, host) {
       const added = await run(`INSERT INTO saas_domains (account_id,host,created)
         SELECT ?,?,? WHERE (SELECT count(*) FROM saas_domains WHERE account_id=?) < 20
         ON CONFLICT(account_id,host) DO NOTHING`, id, host, Date.now(), id);
-      if (added.meta.changes !== 1) throw Object.assign(new Error('این دامنه قبلاً ثبت شده یا سقف دامنه‌های حساب پر است.'), { status: 409 });
+      if (added.meta.changes !== 1) throw conflict('این دامنه قبلاً ثبت شده یا سقف دامنه‌های حساب پر است.');
+    },
+    async changePassword(id, current, password) {
+      const account = await first('SELECT password_hash,status FROM saas_accounts WHERE id=?', id);
+      if (!account || account.status !== 'active') throw authenticationError();
+      if (!await matchesPassword(account.password_hash, current, passwordPepper)) {
+        throw Object.assign(new Error('رمز فعلی نادرست است.'), { status: 403 });
+      }
+      if (current === password) throw conflict('رمز جدید باید با رمز فعلی متفاوت باشد.');
+      const hash = await hashPassword(password, passwordPepper);
+      // auth_epoch invalidates every other device; the caller then opens one fresh session.
+      await db.batch([
+        query('UPDATE saas_accounts SET password_hash=?,auth_epoch=auth_epoch+1 WHERE id=?', hash, id),
+        query("DELETE FROM saas_sessions WHERE account_id=? AND role='owner'", id),
+        event(id, 'password_changed')
+      ]);
+    },
+    async deleteAccount(id, password) {
+      const account = await first('SELECT password_hash,status FROM saas_accounts WHERE id=?', id);
+      if (!account || account.status !== 'active') throw authenticationError();
+      if (!await matchesPassword(account.password_hash, password, passwordPepper)) {
+        throw Object.assign(new Error('رمز عبور نادرست است.'), { status: 403 });
+      }
+      await db.batch([
+        query('DELETE FROM saas_sessions WHERE account_id=?', id),
+        query('DELETE FROM saas_domains WHERE account_id=?', id),
+        query('DELETE FROM saas_events WHERE account_id=?', id),
+        query('DELETE FROM saas_accounts WHERE id=?', id)
+      ]);
     },
     async users({ q, status, page }) {
       const queryText = '%' + q.replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_') + '%';
@@ -131,7 +175,7 @@ export function createAccounts(db, passwordPepper) {
           status, id, previous.auth_epoch),
         query("DELETE FROM saas_sessions WHERE account_id=? AND EXISTS(SELECT 1 FROM saas_accounts WHERE id=? AND status='suspended')", id, id)
       ]);
-      if (results[1].meta.changes !== 1) throw Object.assign(new Error('وضعیت حساب تغییر کرده است. صفحه را تازه کن.'), { status: 409 });
+      if (results[1].meta.changes !== 1) throw conflict('وضعیت حساب تغییر کرده است. صفحه را تازه کن.');
       return true;
     },
     pendingDomains: page => all(`SELECT d.account_id,d.host,d.created,a.name,a.email FROM saas_domains d JOIN saas_accounts a ON a.id=d.account_id

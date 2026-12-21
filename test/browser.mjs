@@ -63,7 +63,7 @@ try{
  await page.locator('#public-guide .guide-search').fill('سهمیه');
  assert.ok(await page.locator('#public-guide [data-chapter=usage]').isVisible(),'Guide is readable without signing in');
  await page.getByRole('link',{name:'بازگشت به ورود'}).click();
- await page.locator('#password').fill('test-owner-passphrase');await page.locator('#login-form button').click();await page.locator('#workspace').waitFor({state:'visible'});await page.getByRole('heading',{name:'نشانی اتصال مشترک'}).waitFor();
+ await page.locator('#password').fill('test-owner-passphrase');await page.locator('#login-form button[type=submit]').click();await page.locator('#workspace').waitFor({state:'visible'});await page.getByRole('heading',{name:'نشانی اتصال مشترک'}).waitFor();
  const workspaceLanguage=page.locator('#workspace [data-language-picker]');
  await workspaceLanguage.selectOption('es');
  await page.getByRole('heading',{name:'Shared MCP endpoint'}).waitFor();

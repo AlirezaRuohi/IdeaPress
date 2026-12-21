@@ -1,18 +1,27 @@
+import { setupLanguage, t, language } from './language.js';
+import { setupTheme } from './theme.js';
+
 const $ = selector => document.querySelector(selector);
 const main = $('#saas-main');
 const header = $('#header-actions');
 const params = new URL(location.href).searchParams;
 const adminMode = location.pathname.startsWith('/admin');
 const statuses = {
-  active: 'فعال', suspended: 'تعلیق‌شده',
-  pending: 'منتظر بررسی', approved: 'تأییدشده', rejected: 'ردشده'
+  active: 'adminStatsActive', suspended: 'adminStatsSuspended',
+  pending: 'domainPendingShort', approved: 'domainApprovedShort', rejected: 'domainRejectedShort'
 };
 const eventLabels = {
-  active: 'فعال‌سازی حساب', suspended: 'تعلیق حساب',
-  domain_approved: 'تأیید دامنه', domain_rejected: 'رد دامنه'
+  active: 'adminActivate', suspended: 'adminSuspend',
+  domain_approved: 'domainApprovedToast', domain_rejected: 'domainRejectedToast',
+  domain_added: 'domainAdded', password_changed: 'passwordChanged'
 };
-const number = new Intl.NumberFormat('fa-IR');
-const dates = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeStyle: 'short' });
+const errors = {
+  400: 'invalidInput', 401: 'invalidCredentials', 403: 'accessDenied', 404: 'notFound',
+  409: 'conflict', 415: 'jsonRequired', 429: 'tooManyRequests', 500: 'serviceUnavailable',
+  503: 'serviceUnavailable'
+};
+const number = new Intl.NumberFormat(language);
+const dates = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' });
 const date = value => value ? dates.format(value) : '—';
 
 function element(name, text, className) {
@@ -25,6 +34,7 @@ function element(name, text, className) {
 function render(id) {
   main.replaceChildren(document.getElementById(id).content.cloneNode(true));
   main.setAttribute('aria-busy', 'false');
+  setupLanguage();
 }
 
 async function api(path, data, method = data === undefined ? 'GET' : 'POST') {
@@ -32,8 +42,8 @@ async function api(path, data, method = data === undefined ? 'GET' : 'POST') {
     method,
     ...(data === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
   });
-  const value = await result.json();
-  if (!result.ok) throw new Error(value.error || 'درخواست انجام نشد.');
+  const value = await result.json().catch(() => ({}));
+  if (!result.ok) throw new Error(t(errors[result.status] || 'requestFailed'));
   return value;
 }
 
@@ -64,9 +74,10 @@ function link(text, href, className = 'secondary') {
 }
 
 function onForm(selector, action) {
-  $(selector).addEventListener('submit', async event => {
+  const form = $(selector);
+  if (!form) return;
+  form.addEventListener('submit', async event => {
     event.preventDefault();
-    const form = event.currentTarget;
     const alert = form.querySelector('.saas-error');
     const submit = event.submitter || form.querySelector('button');
     alert.textContent = '';
@@ -78,7 +89,7 @@ function onForm(selector, action) {
 }
 
 function badge(value) {
-  const label = element('span', statuses[value] || value, 'saas-status');
+  const label = element('span', t(statuses[value] || value), 'saas-status');
   label.dataset.status = value;
   return label;
 }
@@ -123,8 +134,8 @@ function openOwnerAuth() {
   let register;
   const setMode = value => {
     register = value;
-    $('#auth-heading').textContent = value ? 'ساخت حساب' : 'ورود به حساب';
-    $('#auth-submit').textContent = value ? 'ساخت حساب' : 'ورود';
+    $('#auth-heading').textContent = t(value ? 'authHeadingRegister' : 'authHeadingLogin');
+    $('#auth-submit').textContent = t(value ? 'authSubmitRegister' : 'authSubmitLogin');
     $('#auth-name').hidden = !value;
     $('#auth-name input').disabled = !value;
     $('#password-help').hidden = !value;
@@ -144,7 +155,7 @@ function openOwnerAuth() {
 
 function renderAccount(data) {
   render('account-view');
-  header.replaceChildren(button('خروج', async () => {
+  header.replaceChildren(button(t('logout'), async () => {
     await api('/account/logout', {});
     location.assign('/signin');
   }));
@@ -153,7 +164,10 @@ function renderAccount(data) {
   const workspaceNote = $('#workspace-access-note');
   let workspaceTarget = '';
 
+  const blockedReason = params.get('domain_status');
+  let accountDomains = data.domains;
   const refreshWorkspaceAccess = domains => {
+    accountDomains = domains;
     const approvedDomain = domains.find(item => item.status === 'approved');
     const pendingDomain = domains.some(item => item.status === 'pending');
     const rejectedDomain = domains.some(item => item.status === 'rejected');
@@ -162,18 +176,18 @@ function renderAccount(data) {
 
     if (approvedDomain) {
       workspaceTarget = data.workspace;
-      workspaceNote.textContent = 'دامنهٔ ' + approvedDomain.host + ' تأیید شده است؛ اکنون می‌توانی وارد فضای کاری شوی.';
-    } else if (pendingDomain) {
-      workspaceNote.textContent = 'درخواست دامنه در انتظار بررسی مدیر است. پس از تأیید، دکمهٔ ورود فعال می‌شود.';
-    } else if (rejectedDomain) {
-      workspaceNote.textContent = 'دامنهٔ ثبت‌شده تأیید نشده است. دامنهٔ دیگری ثبت کن یا با مدیریت پیگیری کن.';
+      workspaceNote.textContent = t('domainApprovedNote').replace('{host}', approvedDomain.host);
+    } else if (blockedReason === 'rejected' || rejectedDomain) {
+      workspaceNote.textContent = t('domainRejectedNote');
+    } else if (blockedReason === 'pending' || pendingDomain) {
+      workspaceNote.textContent = t('domainPendingNote');
     } else {
-      workspaceNote.textContent = 'ابتدا دامنهٔ وردپرسی خودت را ثبت کن. پس از تأیید حداقل یک دامنه توسط مدیر، دکمهٔ ورود فعال می‌شود.';
+      workspaceNote.textContent = t('domainNoneNote');
     }
   };
 
-  const domainRows = rows => table($('#account-domains'), ['دامنه', 'وضعیت', 'تاریخ'],
-    rows.map(item => [element('bdi', item.host), badge(item.status), date(item.created)]), 'هنوز دامنه‌ای ثبت نشده است.');
+  const domainRows = rows => table($('#account-domains'), [t('domainName'), t('statusFilter'), t('adminTableJoined')],
+    rows.map(item => [element('bdi', item.host), badge(item.status), date(item.created)]), t('adminNoDomains'));
   domainRows(data.domains);
   const site = params.get('connect_site');
   if (site) {
@@ -185,14 +199,21 @@ function renderAccount(data) {
     } catch { /* The owner can input the domain manually. */ }
   }
   refreshWorkspaceAccess(data.domains);
-  if (site) {
+  // An approval made by the admin in another tab must enable the workspace button
+  // without a manual reload.
+  const syncDomains = async () => {
+    if (document.visibilityState === 'hidden' || !document.body.contains(workspaceButton)) return;
     try {
-      const url = new URL(site);
-      if (data.domains.some(item => item.host === url.hostname && item.status === 'approved')) {
-        workspaceTarget = data.workspace + '?' + new URLSearchParams({ connect_site: url.href }) + '#sites';
+      const latest = await api('/account/me');
+      if (!latest.user) return;
+      if (JSON.stringify(latest.domains) !== JSON.stringify(accountDomains)) {
+        domainRows(latest.domains);
+        refreshWorkspaceAccess(latest.domains);
       }
-    } catch { /* The owner can input the domain manually. */ }
-  }
+    } catch { /* The next focus or reload retries. */ }
+  };
+  document.addEventListener('visibilitychange', syncDomains);
+  window.addEventListener('focus', syncDomains);
   workspaceButton.addEventListener('click', () => {
     if (!workspaceButton.disabled && workspaceTarget) location.assign(workspaceTarget);
   });
@@ -203,7 +224,37 @@ function renderAccount(data) {
     const account = await api('/account/me');
     domainRows(account.domains);
     refreshWorkspaceAccess(account.domains);
-    notice('درخواست بررسی دامنه ثبت شد.');
+    notice(t('domainRequested'));
+  });
+
+  onForm('#change-password', async (fields, form) => {
+    await api('/account/password', { current: fields.current, password: fields.password });
+    form.reset();
+    notice(t('passwordChanged'));
+  });
+
+  $('#sign-out-all').onclick = async () => {
+    if (!window.confirm(t('signOutAll') + ' — ' + t('adminSignOut') + '?')) return;
+    try {
+      await api('/account/sessions', {}, 'DELETE');
+      notice(t('signedOutEverywhere'));
+      location.assign('/signin');
+    } catch (failure) { notice(failure.message); }
+  };
+
+  $('#delete-account').onclick = () => {
+    const dialog = $('#delete-dialog');
+    const form = $('#delete-account-form');
+    form.reset();
+    form.querySelector('.saas-error').textContent = '';
+    dialog.showModal();
+  };
+  $('#delete-dialog [data-close]').onclick = () => $('#delete-dialog').close();
+  onForm('#delete-account-form', async ({ password }) => {
+    await api('/account', { password }, 'DELETE');
+    $('#delete-dialog').close();
+    notice(t('accountDeleted'));
+    location.assign('/signin');
   });
 }
 
@@ -217,7 +268,7 @@ function openAdminAuth() {
 
 async function renderAdmin() {
   render('admin-view');
-  header.replaceChildren(link('سایت IdeaPress', '/'), button('خروج مدیریت', async () => {
+  header.replaceChildren(link(t('adminSiteLink'), '/'), button(t('adminSignOut'), async () => {
     await api('/admin/api/logout', {});
     location.reload();
   }));
@@ -238,27 +289,27 @@ async function renderAdmin() {
     const max = Math.max(1, Math.ceil(total / size));
     if (page > max) { page = max; return updateUsers(); }
     $('#admin-stats').replaceChildren(...[
-      ['همهٔ کاربران', stats.total], ['فعال', stats.active],
-      ['تعلیق‌شده', stats.suspended], ['دامنه‌های منتظر', stats.pending]
+      ['adminStatsTotal', stats.total], ['adminStatsActive', stats.active],
+      ['adminStatsSuspended', stats.suspended], ['adminStatsPending', stats.pending]
     ].map(([label, count]) => {
       const card = element('div', undefined, 'saas-stat');
-      card.append(element('span', label), element('strong', number.format(count)));
+      card.append(element('span', t(label)), element('strong', number.format(count)));
       return card;
     }));
-    table($('#admin-users'), ['نام و ایمیل', 'وضعیت', 'دامنهٔ مجاز', 'عضویت', ''],
+    table($('#admin-users'), [t('adminTableIdentity'), t('statusFilter'), t('adminTableDomains'), t('adminTableJoined'), ''],
       items.map(item => {
         const identity = element('div');
         identity.append(element('strong', item.name), element('br'), element('bdi', item.email, 'muted'));
         return [identity, badge(item.status), number.format(item.domains), date(item.created),
-          button('جزئیات', () => showProfile(item.id))];
-      }), 'حسابی با این فیلتر پیدا نشد.');
-    $('#users-page').textContent = 'صفحهٔ ' + number.format(page) + ' از ' + number.format(max);
+          button(t('details'), () => showProfile(item.id))];
+      }), t('adminEmptyUsers'));
+    $('#users-page').textContent = number.format(page) + ' / ' + number.format(max);
     $('#users-prev').disabled = page <= 1;
     $('#users-next').disabled = page >= max;
   };
 
   const decision = async (id, host, status, add = false) => {
-    const prompt = status === 'approved' ? 'دامنهٔ «' + host + '» برای این حساب مجاز شود؟' : 'دسترسی به دامنهٔ «' + host + '» رد شود؟';
+    const prompt = (status === 'approved' ? t('approve') : t('reject')) + ' — ' + host + ' ?';
     if (!window.confirm(prompt)) return false;
     await api('/admin/api/users/' + id + '/domains', { host, status, add }, 'PUT');
     return true;
@@ -269,15 +320,18 @@ async function renderAdmin() {
     const { items } = await api('/admin/api/domains?page=' + domainPage);
     if (generation !== domainGeneration) return;
     if (!items.length && domainPage > 1) { domainPage--; return updateDomains(); }
-    table($('#pending-domains'), ['دامنه و حساب', 'بررسی'], items.map(item => {
+    table($('#pending-domains'), [t('adminAddDomain'), t('adminTableReview')], items.map(item => {
       const identity = element('div');
       identity.append(element('bdi', item.host), element('br'), element('bdi', item.email, 'muted'));
       const actions = element('div', undefined, 'saas-actions');
-      actions.append(...['approved', 'rejected'].map(status => button(status === 'approved' ? 'تأیید' : 'رد', async () => {
-        if (await decision(item.account_id, item.host, status)) await refresh();
+      actions.append(...['approved', 'rejected'].map(status => button(status === 'approved' ? t('approve') : t('reject'), async () => {
+        if (await decision(item.account_id, item.host, status)) {
+          await refresh();
+          if (profile.open && activeProfile === item.account_id) await showProfile(activeProfile);
+        }
       })));
       return [identity, actions];
-    }), 'درخواستی در صف نیست.');
+    }), t('adminEmptyPending'));
     $('#domains-prev').disabled = domainPage === 1;
     $('#domains-next').disabled = items.length < 25;
   };
@@ -291,27 +345,27 @@ async function renderAdmin() {
     $('#profile-email').textContent = user.email;
     const profileDetails = element('div', undefined, 'saas-title');
     const summary = element('div');
-    summary.append(badge(user.status), element('p', 'آخرین ورود  ' + date(user.last_login), 'muted'));
-    profileDetails.append(summary, button(user.status === 'active' ? 'تعلیق حساب' : 'فعال‌سازی حساب', async () => {
+    summary.append(badge(user.status), element('p', t('adminLastLogin') + ': ' + date(user.last_login), 'muted'));
+    profileDetails.append(summary, button(user.status === 'active' ? t('adminSuspend') : t('adminActivate'), async () => {
       const status = user.status === 'active' ? 'suspended' : 'active';
-      if (!window.confirm((status === 'suspended' ? 'تعلیق ' : 'فعال‌سازی ') + user.email + ' را تأیید می‌کنی؟')) return;
+      if (!window.confirm(user.email + ' — ' + (status === 'suspended' ? t('adminSuspend') : t('adminActivate')) + '?')) return;
       await api('/admin/api/users/' + id + '/status', { status }, 'PUT');
       await refresh();
       if (profile.open) await showProfile(id);
     }, user.status === 'active' ? 'danger' : 'primary'));
     $('#profile-details').replaceChildren(profileDetails);
-    table($('#profile-domains'), ['دامنه', 'وضعیت', ''], domains.map(item => [
+    table($('#profile-domains'), [t('domainName'), t('statusFilter'), ''], domains.map(item => [
       element('bdi', item.host), badge(item.status),
-      button(item.status === 'approved' ? 'لغو دسترسی' : 'اجازهٔ اتصال', async () => {
+      button(item.status === 'approved' ? t('adminRevokeDomain') : t('adminAllowDomain'), async () => {
         if (await decision(id, item.host, item.status === 'approved' ? 'rejected' : 'approved')) {
           await refresh();
           if (profile.open) await showProfile(id);
         }
-      })
-    ]), 'دامنه‌ای ثبت نشده است.');
+      }, item.status === 'approved' ? 'danger' : 'secondary')
+    ]), t('adminNoDomains'));
     $('#profile-events').replaceChildren(...(events.length ? events.map(event => element('div',
-      (eventLabels[event.action] || event.action) + (event.detail ? ' · ' + event.detail : '') + ' · ' + date(event.created)
-    )) : [element('p', 'رویدادی ثبت نشده است.', 'muted')]));
+      t(eventLabels[event.action] || event.action) + (event.detail ? ' · ' + event.detail : '') + ' · ' + date(event.created)
+    )) : [element('p', t('adminNoEvents'), 'muted')]));
     if (!profile.open) profile.showModal();
   }
 
@@ -332,9 +386,11 @@ async function renderAdmin() {
   await refresh();
 }
 
+setupLanguage();
+setupTheme(t);
 try {
   if (adminMode) {
-    document.title = 'مدیریت کاربران | IdeaPress';
+    document.title = t('adminTitle') + ' | IdeaPress';
     if ((await api('/admin/api/session')).admin) await renderAdmin();
     else openAdminAuth();
   } else {

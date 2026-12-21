@@ -1,5 +1,6 @@
 import { apiPath, workspacePath, workspaceUrl, siteStorageKey } from './workspace.js';
 import { copy, language, setupLanguage, t } from './language.js';
+import { setupTheme } from './theme.js';
 import {startChoices, syncChoices} from './selects.js';
 import {renderHelp} from './help.js';
 import {renderRequests, requestDetails, requestLabel} from './requests.js';
@@ -215,6 +216,7 @@ window.addEventListener('hashchange',()=>execute(async()=>{
  await render();
 }));
 setupLanguage();
+setupTheme(t);
 $('#login-intro').textContent=copy('سایت‌های وردپرسی و درخواست‌های چت را از اینجا مدیریت کنید.','Manage WordPress sites and chat requests here.');
 startChoices();
 if(workspacePath){
