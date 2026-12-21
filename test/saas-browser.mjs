@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-export async function checkBrowser(runtime, origin, adminPassword, ownerPassword) {
+export async function checkBrowser(runtime, origin, adminPassword, ownerPassword, adminPath) {
   const { chromium } = await import('playwright');
   const browser = await chromium.launch({ headless: true,
     ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
@@ -49,7 +49,7 @@ export async function checkBrowser(runtime, origin, adminPassword, ownerPassword
     assert.equal(blockedEntry.status, 303, 'Direct workspace entry is blocked before domain approval');
     assert.equal(new URL(blockedEntry.headers.get('location')).pathname, '/account');
 
-    await page.goto(origin + '/admin');
+    await page.goto(origin + adminPath);
     await page.getByLabel('رمز مدیریت', { exact: true }).fill(adminPassword);
     await page.getByRole('button', { name: 'ورود', exact: true }).click();
     const pending = page.locator('#pending-domains tr').filter({ hasText: 'browser.example.com' });
@@ -84,7 +84,7 @@ export async function checkBrowser(runtime, origin, adminPassword, ownerPassword
     assert.equal(workspace, `/w/${workspaceId}/`);
     assert.equal(new URL(await page.locator('#mcp-endpoint').innerText()).pathname, workspace + 'mcp');
 
-    await page.goto(origin + '/admin');
+    await page.goto(origin + adminPath);
     await page.getByLabel('جست‌وجوی نام یا ایمیل').fill('browser');
     await page.getByRole('button', { name: 'اعمال فیلتر' }).click();
     const account = page.locator('#admin-users tr').filter({ hasText: 'browser@example.com' });

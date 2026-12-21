@@ -6,7 +6,9 @@ const $ = selector => document.querySelector(selector);
 const main = $('#saas-main');
 const header = $('#header-actions');
 const params = new URL(location.href).searchParams;
-const adminMode = location.pathname.startsWith('/admin');
+const adminMode = !['/', '/signin', '/account'].includes(location.pathname);
+const adminPath = adminMode ? location.pathname.replace(/\/+$/, '') : '';
+const adminApi = path => adminPath + '/api' + path;
 const statuses = {
   active: 'adminStatsActive', suspended: 'adminStatsSuspended',
   pending: 'domainPendingShort', approved: 'domainApprovedShort', rejected: 'domainRejectedShort'
@@ -264,7 +266,7 @@ function renderAccount(data) {
 function openAdminAuth() {
   render('admin-signin');
   onForm('#admin-auth', async fields => {
-    await api('/admin/api/login', fields);
+    await api(adminApi('/login'), fields);
     await renderAdmin();
   });
 }
@@ -272,7 +274,7 @@ function openAdminAuth() {
 async function renderAdmin() {
   render('admin-view');
   header.replaceChildren(link(t('adminSiteLink'), '/'), button(t('adminSignOut'), async () => {
-    await api('/admin/api/logout', {});
+    await api(adminApi('/logout'), {});
     location.reload();
   }));
   const usersFilter = $('#admin-filter');
@@ -287,7 +289,7 @@ async function renderAdmin() {
     const generation = ++listGeneration;
     const filters = new URLSearchParams(new FormData(usersFilter));
     filters.set('page', page);
-    const { items, total, page_size: size, stats } = await api('/admin/api/users?' + filters);
+    const { items, total, page_size: size, stats } = await api(adminApi('/users?') + filters);
     if (generation !== listGeneration) return;
     const max = Math.max(1, Math.ceil(total / size));
     if (page > max) { page = max; return updateUsers(); }
@@ -314,13 +316,13 @@ async function renderAdmin() {
   const decision = async (id, host, status, add = false) => {
     const message = t(status === 'approved' ? 'confirmDomainApprove' : 'confirmDomainReject').replace('{host}', host);
     if (!await confirmAction(message, t(status === 'approved' ? 'approve' : 'reject'))) return false;
-    await api('/admin/api/users/' + id + '/domains', { host, status, add }, 'PUT');
+    await api(adminApi('/users/') + id + '/domains', { host, status, add }, 'PUT');
     return true;
   };
 
   const updateDomains = async () => {
     const generation = ++domainGeneration;
-    const { items } = await api('/admin/api/domains?page=' + domainPage);
+    const { items } = await api(adminApi('/domains?page=') + domainPage);
     if (generation !== domainGeneration) return;
     if (!items.length && domainPage > 1) { domainPage--; return updateDomains(); }
     table($('#pending-domains'), [t('adminAddDomain'), t('adminTableReview')], items.map(item => {
@@ -342,7 +344,7 @@ async function renderAdmin() {
   const refresh = () => Promise.all([updateUsers(), updateDomains()]);
 
   async function showProfile(id) {
-    const { user, domains, events } = await api('/admin/api/users/' + id);
+    const { user, domains, events } = await api(adminApi('/users/') + id);
     activeProfile = id;
     $('#profile-name').textContent = user.name;
     $('#profile-email').textContent = user.email;
@@ -352,7 +354,7 @@ async function renderAdmin() {
     profileDetails.append(summary, button(user.status === 'active' ? t('adminSuspend') : t('adminActivate'), async () => {
       const status = user.status === 'active' ? 'suspended' : 'active';
       if (!await confirmAction(t(status === 'suspended' ? 'confirmSuspend' : 'confirmActivate').replace('{email}', user.email), t(status === 'suspended' ? 'adminSuspend' : 'adminActivate'))) return;
-      await api('/admin/api/users/' + id + '/status', { status }, 'PUT');
+      await api(adminApi('/users/') + id + '/status', { status }, 'PUT');
       await refresh();
       if (profile.open) await showProfile(id);
     }, user.status === 'active' ? 'danger' : 'primary'));
@@ -395,7 +397,7 @@ startChoices();
 try {
   if (adminMode) {
     document.title = t('adminTitle') + ' | IdeaPress';
-    if ((await api('/admin/api/session')).admin) await renderAdmin();
+    if ((await api(adminApi('/session'))).admin) await renderAdmin();
     else openAdminAuth();
   } else {
     const account = await api('/account/me');

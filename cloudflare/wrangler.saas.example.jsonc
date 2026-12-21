@@ -29,5 +29,5 @@
   "triggers": {"crons": ["23 3 * * *"]},
   "observability": { "enabled": true, "logs": { "invocation_logs": true, "head_sampling_rate": 1 } },
   "vars": {"PUBLIC_URL": "https://ideapress.example", "WORKSPACE_JURISDICTION": "eu"},
-  "secrets": {"required": ["SAAS_ADMIN_PASSWORD", "ENCRYPTION_KEY"]}
+  "secrets": {"required": ["SAAS_ADMIN_PASSWORD", "SAAS_ADMIN_PATH", "ENCRYPTION_KEY"]}
 }
