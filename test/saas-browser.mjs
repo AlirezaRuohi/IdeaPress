@@ -35,7 +35,7 @@ export async function checkBrowser(runtime, origin, adminPassword, ownerPassword
     await page.getByText('browser.example.com', { exact: true }).waitFor();
     const workspaceButton = page.getByRole('button', { name: 'ورود به فضای کاری' });
     assert(await workspaceButton.isDisabled(), 'Workspace entry stays disabled while the domain is awaiting review');
-    await page.getByText('درخواست دامنه در انتظار بررسی مدیر است.', { exact: true }).waitFor();
+    await page.getByText('درخواست دامنه در انتظار بررسی مدیر است. پس از تأیید، دکمهٔ ورود فعال می‌شود.', { exact: true }).waitFor();
     const blockedEntry = await runtime.dispatchFetch(origin + '/workspace', {
       headers: { cookie: (await context.cookies(origin)).map(item => item.name + '=' + item.value).join('; ') },
       redirect: 'manual'
