@@ -78,7 +78,7 @@ await shot('07-account-mobile');
 await page.goto(base + '/admin');
 await page.locator('#admin-stats').waitFor();
 await shot('08-admin-mobile');
-await page.locator('[data-language-picker]').selectOption('en');
+await page.locator('[data-language-picker]').evaluate(select => { select.value = 'en'; select.dispatchEvent(new Event('change', { bubbles: true })); });
 await page.waitForFunction(() => document.documentElement.dir === 'ltr');
 await page.setViewportSize({ width: 1440, height: 960 });
 await shot('09-admin-en-ltr');

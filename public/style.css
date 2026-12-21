@@ -60,6 +60,12 @@
   --ip-placeholder:#73758c;
   --ip-danger-border:#f0d9e0;
   --ip-primary-ink:#fff;
+  --ip-hover:#f1f0f8;
+  --ip-primary-soft-hover:#e4dcfa;
+  --ip-chevron:#6a6684;
+  --ip-disabled-ink:#9b9ab3;
+  --ip-focus-ring:rgb(112 91 235/.18);
+  --ip-menu-shadow:0 4px 10px rgb(24 20 62/.08),0 18px 42px rgb(24 20 62/.16);
   background:var(--paper);
   color:var(--ink);
   font:400 14px/1.75 Vazirmatn,Tahoma,system-ui,sans-serif;
@@ -99,8 +105,14 @@
   --ip-toast-ink:#f2f0ff;
   --ip-field-bg:#1c1b33;
   --ip-field-border:#3a3960;
-  --ip-placeholder:#8e8cb0;
+  --ip-placeholder:#9a98bd;
   --ip-danger-border:#5a2634;
+  --ip-hover:#26244a;
+  --ip-primary-soft-hover:#2f2b58;
+  --ip-chevron:#b3b0d6;
+  --ip-disabled-ink:#6c6a8c;
+  --ip-focus-ring:rgb(140 124 255/.28);
+  --ip-menu-shadow:0 6px 14px rgb(0 0 0/.35),0 22px 48px rgb(0 0 0/.45);
   --soft-shadow:0 2px 4px rgb(0 0 0/.25),0 12px 32px rgb(0 0 0/.35);
   background:var(--paper);
 }
@@ -139,8 +151,14 @@
     --ip-toast-ink:#f2f0ff;
     --ip-field-bg:#1c1b33;
     --ip-field-border:#3a3960;
-    --ip-placeholder:#8e8cb0;
+    --ip-placeholder:#9a98bd;
     --ip-danger-border:#5a2634;
+    --ip-hover:#26244a;
+    --ip-primary-soft-hover:#2f2b58;
+    --ip-chevron:#b3b0d6;
+    --ip-disabled-ink:#6c6a8c;
+    --ip-focus-ring:rgb(140 124 255/.28);
+    --ip-menu-shadow:0 6px 14px rgb(0 0 0/.35),0 22px 48px rgb(0 0 0/.45);
     --soft-shadow:0 2px 4px rgb(0 0 0/.25),0 12px 32px rgb(0 0 0/.35);
     background:var(--paper);
   }
@@ -150,6 +168,7 @@
 body { margin:0; min-width:0; }
 a { color:var(--primary); text-decoration:none; }
 a:hover { color:var(--primary-hover); }
+a.brand:hover, a.brand:visited { color:inherit; }
 p { margin:0 0 12px; color:var(--muted); line-height:1.85; }
 h1,h2,h3 { margin:0 0 8px; color:inherit; line-height:1.5; }
 h1 { font-size:clamp(1.6rem,2.4vw,2.25rem); letter-spacing:-.035em; }
@@ -189,10 +208,10 @@ details > p { margin-block:8px; }
   border:1px solid transparent; border-radius:9px; padding:7px 13px; font-weight:700; line-height:1.65;
   transition:background .16s,color .16s,box-shadow .16s,transform .16s;
 }
-.primary { background:var(--primary); color:#fff; box-shadow:0 2px 4px rgb(54 38 135/.16); }
-.primary:hover { background:var(--primary-hover); color:#fff; }
+.primary { background:var(--primary); color:var(--ip-primary-ink); box-shadow:0 2px 4px rgb(54 38 135/.16); }
+.primary:hover { background:var(--primary-hover); color:var(--ip-primary-ink); }
 .secondary,.icon { background:var(--white); color:var(--ink); border-color:var(--line); }
-.secondary:hover,.icon:hover { background:var(--ip-sunken); color:var(--primary-hover); }
+.secondary:hover,.icon:hover { background:var(--ip-hover); color:var(--ink); border-color:var(--ip-primary-border); }
 .danger { background:var(--ip-danger-soft); color:var(--ip-danger-text); border-color:var(--ip-danger-border); }
 .danger:hover { background:var(--ip-danger-soft); color:var(--ip-danger-text); filter:brightness(.96); }
 :is(.primary,.secondary,.danger,.icon):active:not(:disabled) { transform:scale(.98); }
@@ -325,20 +344,42 @@ tr:last-child td { border-bottom:none; }
 .choice { display:inline-block; position:relative; width:100%; min-width:0; vertical-align:middle; }
 .choice-trigger { display:flex; align-items:center; gap:10px; text-align:start; }
 .choice-trigger::after {
-  content:''; flex:none; width:8px; height:8px; margin-inline-start:auto; margin-inline-end:3px;
-  border-inline-end:2px solid #5d537f; border-block-end:2px solid #5d537f; transform:rotate(45deg); translate:0 -2px;
+  content:''; flex:none; width:7px; height:7px; margin-inline-start:auto; margin-inline-end:3px;
+  border-inline-end:1.6px solid var(--ip-chevron); border-block-end:1.6px solid var(--ip-chevron);
+  transform:rotate(45deg); translate:0 -2px; transition:transform var(--ip-dur) var(--ip-ease),border-color var(--ip-dur);
 }
-.choice-trigger[aria-expanded=true]::after { transform:rotate(225deg); translate:0 2px; }
+.choice-trigger:hover::after { border-color:var(--ip-primary-text); }
+.choice-trigger[aria-expanded=true] { border-color:var(--ip-focus); box-shadow:0 0 0 3px var(--ip-focus-ring); }
+.choice-trigger[aria-expanded=true]::after { transform:rotate(225deg); translate:0 2px; border-color:var(--ip-primary-text); }
+.choice-trigger[aria-expanded=true]::after { margin-inline-end:1px; }
 .choice-value { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-weight:400; }
 .choice-menu {
-  position:fixed; inset:auto; z-index:31; direction:inherit; display:block; padding:4px; margin:0; min-width:0;
+  position:fixed; inset:auto; z-index:60; display:block; padding:5px; margin:0; min-width:0;
   overflow:auto; overscroll-behavior:contain; background:var(--surface); color:var(--ink); border:1px solid var(--line);
-  border-radius:12px; box-shadow:0 12px 34px rgb(27 21 67/.19); text-align:start; font-weight:400;
+  border-radius:12px; box-shadow:var(--ip-menu-shadow); text-align:start; font-weight:400; font-size:.92rem;
+  animation:ip-menu-in .12s var(--ip-ease);
 }
-.choice-option { display:block; overflow-wrap:anywhere; padding:8px 11px; border-radius:8px; user-select:none; cursor:pointer; }
+@keyframes ip-menu-in { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
+.choice-option {
+  display:flex; align-items:center; gap:8px; min-height:36px; overflow-wrap:anywhere;
+  padding:7px 10px; border-radius:8px; color:var(--ink); user-select:none; cursor:pointer;
+}
+/* The selected row shows its check mark at the inline end of the row, so the
+   label keeps the same starting edge as every other option. */
+.choice-option[aria-selected=true]::before { order:2; margin-inline-start:auto; margin-inline-end:1px; }
+.choice-option > * { min-width:0; }
 .choice-option[aria-selected=true] { background:var(--ip-primary-soft); color:var(--ip-primary-text); font-weight:700; }
-.choice-option:is(:hover,.highlight):not([aria-disabled=true]) { background:var(--ip-primary-soft); color:var(--ip-primary-text); }
-.choice-option[aria-disabled=true] { color:var(--muted); opacity:.65; cursor:default; }
+/* Hover keeps the row's own text colour: the surface tint changes, never the ink,
+   so a hovered label can never fall to the same colour as its background. */
+.choice-option:is(:hover,.highlight):not([aria-disabled=true]) { background:var(--ip-hover); }
+.choice-option[aria-selected=true]:is(:hover,.highlight) { background:var(--ip-primary-soft-hover); }
+.choice-option[aria-selected=true]::before {
+  content:''; flex:none; width:6px; height:10px;
+  border-inline-end:2px solid currentColor; border-block-end:2px solid currentColor;
+  transform:rotate(40deg) translateY(-1px);
+}
+.choice-option[aria-disabled=true] { color:var(--ip-disabled-ink); cursor:not-allowed; }
+.choice-option[aria-disabled=true]:hover { background:transparent; }
 
 .request-inbox { padding:0; overflow:hidden; }
 .request-tabs { display:flex; gap:5px; flex-wrap:wrap; padding:12px 16px; border-bottom:1px solid var(--line); }
@@ -500,3 +541,21 @@ dialog::backdrop { background:rgb(21 17 46/.5); }
   [dir="ltr"] .sidebar { transform:translateX(-100%); }
   [dir="ltr"] .nav-open .sidebar { transform:none; }
 }
+
+/* A dropdown list must always paint above headers, cards and dialogs, and the
+   selected row stays readable in both themes. */
+.choice-menu { background:var(--surface); color:var(--ink); }
+.choice-menu[hidden] { display:none!important; }
+.choice-menu .choice-option { display:flex; }
+#toast, .saas-notice { z-index:70; }
+
+/* The floating list is moved to <body> while open, so no ancestor's transform,
+   backdrop-filter or stacking context can clip it or trap its paint order. */
+.choice-menu { contain:layout style; }
+
+/* Theme toggle icon: one button, icon only, in every header. */
+[data-theme-toggle] { display:inline-flex; align-items:center; justify-content:center; gap:6px; flex:none; }
+[data-theme-toggle] svg { width:17px; height:17px; flex:none; }
+[data-theme-toggle="icon"] { min-width:38px; padding:6px; }
+.sidebar [data-theme-toggle] { color:#eceaff; }
+.sidebar [data-theme-toggle]:hover { background:rgb(255 255 255/.12); color:#fff; border-color:transparent; }

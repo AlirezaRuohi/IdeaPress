@@ -102,10 +102,11 @@ export async function checkBrowser(runtime, origin, adminPassword, ownerPassword
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme || 'system'), afterTheme,
       'The chosen theme survives a reload');
     const picker = page.locator('[data-language-picker]');
-    await picker.selectOption('en');
+    assert.equal(await picker.locator('option').count(), 21, 'The language list keeps every supported language');
+    await picker.evaluate(select => { select.value = 'en'; select.dispatchEvent(new Event('change', { bubbles: true })); });
     await page.waitForFunction(() => document.documentElement.dir === 'ltr' && document.documentElement.lang === 'en');
     await page.getByRole('heading', { name: 'IdeaPress users' }).waitFor();
-    await picker.selectOption('fa');
+    await page.locator('[data-language-picker]').evaluate(select => { select.value = 'fa'; select.dispatchEvent(new Event('change', { bubbles: true })); });
     await page.waitForFunction(() => document.documentElement.dir === 'rtl' && document.documentElement.lang === 'fa');
     await page.getByRole('heading', { name: 'کاربران IdeaPress' }).waitFor();
     await page.goto(origin + '/account');

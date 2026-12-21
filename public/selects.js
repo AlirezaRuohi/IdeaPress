@@ -5,6 +5,7 @@ let observer;
 
 function accessibleName(select) {
   const name = select.getAttribute('aria-label');
+  if (name && !name.startsWith('data-')) return name;
   if (name) return name;
   return [...(select.labels || [])].map(label => {
     const text = label.cloneNode(true);
@@ -14,6 +15,7 @@ function accessibleName(select) {
 }
 
 function place({button, list}) {
+  if (list.hidden) return;
   const rect = button.getBoundingClientRect();
   const gap = 7;
   const margin = 12;
@@ -24,7 +26,9 @@ function place({button, list}) {
   const opensUp = below < 180 && above > below;
   list.style.width = width + 'px';
   list.style.maxHeight = Math.max(44, Math.min(288, opensUp ? above : below)) + 'px';
-  const anchor = getComputedStyle(button).direction === 'rtl' ? rect.right - width : rect.left;
+  const direction = getComputedStyle(button).direction;
+  const anchor = direction === 'rtl' ? rect.right - width : rect.left;
+  list.dir = direction;
   list.style.left = Math.max(margin, Math.min(anchor, viewport - width - margin)) + 'px';
   list.style.top = (opensUp ? Math.max(margin, rect.top - gap - list.offsetHeight) : rect.bottom + gap) + 'px';
 }
@@ -36,6 +40,9 @@ function close(refocus = false) {
   const {button, list} = control;
   if (list.hidePopover && list.matches(':popover-open')) list.hidePopover();
   list.hidden = true;
+  delete list.dataset.open;
+  control.root.append(list);
+  list.style.left = list.style.top = list.style.width = list.style.maxHeight = list.style.zIndex = '';
   button.setAttribute('aria-expanded','false');
   button.removeAttribute('aria-activedescendant');
   if (refocus && button.isConnected) button.focus({preventScroll:true});
@@ -57,15 +64,19 @@ function highlight(control, row) {
 }
 
 function open(control, direction = 1) {
+  const topLayer = [...document.querySelectorAll('dialog[open]')].find(dialog => dialog.matches(':modal'));
   if (control.button.disabled) return;
   close();
   active = control;
   const {button, list} = control;
   button.focus({preventScroll:true});
   button.setAttribute('aria-expanded','true');
+  (topLayer || document.body).append(list);
   list.hidden = false;
   if (list.showPopover) list.showPopover();
+  list.style.zIndex = topLayer ? '2147483000' : '';
   place(control);
+  list.dataset.open = 'true';
   const rows = optionRows(control);
   highlight(control, rows.find(row=>row.getAttribute('aria-selected')==='true') || rows[direction<0 ? rows.length-1 : 0]);
 }
@@ -101,6 +112,7 @@ function sync(control) {
     row.setAttribute('aria-selected',String(option.selected));
     if(option.disabled || (option.parentElement.tagName==='OPTGROUP' && option.parentElement.disabled))row.setAttribute('aria-disabled','true');
     row.textContent=option.label;
+    if (option.lang) row.lang = option.lang;
     return [row];
   });
   list.replaceChildren(...options);
@@ -114,7 +126,7 @@ function sync(control) {
 }
 
 function init(select) {
-  if (select.hasAttribute('data-language-picker') || select.multiple || select.size>1 || controls.has(select)) return;
+  if (select.multiple || select.size>1 || controls.has(select)) return;
   const root=document.createElement('span');
   root.className='choice';
   const button=document.createElement('button');
@@ -213,7 +225,7 @@ export function startChoices() {
   });
   observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','selected','hidden','label']});
   document.addEventListener('pointerdown',event=>{
-    if(active && !active.root.contains(event.target))close();
+    if(active && !active.root.contains(event.target) && !active.list.contains(event.target))close();
   });
   document.addEventListener('reset',event=>queueMicrotask(()=>syncChoices(event.target)));
   window.addEventListener('resize',()=>{if(active)place(active);});

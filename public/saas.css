@@ -12,7 +12,6 @@
   position:sticky; top:0; z-index:20; min-height:72px; display:flex; align-items:center; justify-content:space-between;
   gap:16px; padding:10px max(20px,calc((100% - 1180px)/2));
   background:var(--ip-header-bg); border-bottom:1px solid var(--line);
-  backdrop-filter:saturate(1.4) blur(14px); -webkit-backdrop-filter:saturate(1.4) blur(14px);
 }
 .saas-header .brand { font-size:21px; }
 .saas-main { width:min(100% - 36px,1180px); margin:0 auto; padding:32px 0 64px; }
@@ -50,6 +49,23 @@
 #workspace-link:disabled { opacity:.55; cursor:not-allowed; box-shadow:none; filter:saturate(.55); }
 
 .saas-actions,.saas-tabs,.saas-pager { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+/* The header bar must never form a stacking context: the language list that opens
+   from inside it has to paint above the page content below. */
+.saas-header { z-index:auto; flex-wrap:nowrap; }
+.saas-header > .saas-actions { flex-wrap:nowrap; flex:none; }
+.saas-header .choice { width:auto; flex:none; }
+.saas-header .choice-trigger { min-height:38px; padding-inline:11px; }
+@media(max-width:560px) {
+  .saas-header { gap:6px; padding-inline:12px; }
+  .saas-header .brand strong { display:none; }
+  .saas-header .choice-trigger { max-width:104px; padding-inline:9px; }
+  #header-actions button, #header-actions a, .saas-header [data-theme-toggle] { padding-inline:8px; font-size:.84rem; }
+}
+.saas-tabs button, .saas-pager button { color:var(--ink); background:var(--surface); border:1px solid var(--line); }
+.saas-tabs button:hover, .saas-pager button:hover { background:var(--ip-hover); color:var(--ink); }
+.saas-tabs button:is([aria-selected=true],[aria-pressed=true]) { background:var(--ip-primary-soft); border-color:var(--ip-primary-border); color:var(--ip-primary-text); }
+.saas-tabs button:is([aria-selected=true],[aria-pressed=true]):hover { background:var(--ip-primary-soft); color:var(--ip-primary-text); }
+.saas-tabs button:disabled, .saas-pager button:disabled { color:var(--ip-disabled-ink); background:var(--surface); }
 .saas-tabs { margin-bottom:18px; padding:4px; width:fit-content; border:1px solid var(--line); border-radius:12px; background:var(--ip-sunken); }
 .saas-tabs button { border-color:transparent; background:transparent; box-shadow:none; }
 .saas-tabs [aria-pressed=true] { background:var(--ip-primary); color:#fff; }
@@ -113,3 +129,25 @@
 #delete-dialog { width:min(100% - 32px,460px); padding:22px; border:1px solid var(--line); border-radius:var(--ip-radius-lg); background:var(--surface); color:var(--ink); box-shadow:var(--soft-shadow); }
 #delete-dialog::backdrop { background:rgb(15 18 32 / .5); }
 #delete-dialog h2 { margin-top:0; }
+
+/* Narrow screens: every admin table row becomes a stacked card, so no column
+   is ever squeezed to one letter and nothing scrolls sideways. */
+@media(max-width:640px) {
+  .saas-table { overflow:visible; border:0; background:none; }
+  .saas-table table, .saas-table tbody, .saas-table tr, .saas-table td { display:block; width:auto; }
+  .saas-table thead { display:none; }
+  .saas-table tr {
+    margin-block-end:10px; padding:10px 12px; border:1px solid var(--line);
+    border-radius:var(--ip-radius-md); background:var(--surface);
+  }
+  .saas-table td {
+    display:flex; gap:10px; justify-content:space-between; align-items:center;
+    padding:6px 0; border-bottom:1px dashed var(--line); white-space:normal;
+  }
+  .saas-table tbody tr:last-child td, .saas-table td:last-child { border-bottom:0; }
+  .saas-table td::before {
+    content:attr(data-label); flex:none; max-width:46%; color:var(--muted); font-size:.8rem; font-weight:700;
+  }
+  .saas-table td:not([data-label])::before { display:none; }
+  .saas-table td.email, .saas-table td.domain { direction:inherit; text-align:end; overflow-wrap:anywhere; }
+}

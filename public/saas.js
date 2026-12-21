@@ -1,5 +1,6 @@
 import { setupLanguage, t, language } from './language.js';
 import { setupTheme } from './theme.js';
+import { startChoices, syncChoices } from './selects.js';
 
 const $ = selector => document.querySelector(selector);
 const main = $('#saas-main');
@@ -35,6 +36,7 @@ function render(id) {
   main.replaceChildren(document.getElementById(id).content.cloneNode(true));
   main.setAttribute('aria-busy', 'false');
   setupLanguage();
+  syncChoices(main);
 }
 
 async function api(path, data, method = data === undefined ? 'GET' : 'POST') {
@@ -110,11 +112,12 @@ function table(target, columns, rows, empty) {
   const body = table.createTBody();
   for (const cells of rows) {
     const row = body.insertRow();
-    for (const content of cells) {
+    cells.forEach((content, index) => {
       const cell = row.insertCell();
+      cell.dataset.label = columns[index];
       if (content instanceof Node) cell.append(content);
       else cell.textContent = content;
-    }
+    });
   }
   wrapper.append(table);
   target.replaceChildren(wrapper);
@@ -388,6 +391,7 @@ async function renderAdmin() {
 
 setupLanguage();
 setupTheme(t);
+startChoices();
 try {
   if (adminMode) {
     document.title = t('adminTitle') + ' | IdeaPress';

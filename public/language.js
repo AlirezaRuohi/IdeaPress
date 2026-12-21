@@ -26,6 +26,9 @@ export function setupLanguage() {
   translate(document);
   for (const select of document.querySelectorAll('[data-language-picker]')) {
     select.setAttribute('aria-label', t('language'));
+    select.classList.add('native-choice');
+    select.dataset.languagePicker = 'ready';
+    if (select.options.length) continue;
     for (const code of locales) {
       const option = new Option(localeInfo(code).label, code, false, code === language);
       option.lang = code;
