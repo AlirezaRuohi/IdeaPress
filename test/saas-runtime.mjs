@@ -287,7 +287,7 @@ try {
   runtime = new Miniflare(options);
   const saved = await value(await call(bob.workspace + 'api/sites', { cookie: bob.cookie }));
   assert.equal(saved[0].id, bobSite);
-  if (process.argv.includes('--browser')) await checkBrowser(runtime, base, adminPassword, ownerPassword, adminPath);
+  if (process.argv.includes('--browser')) await checkBrowser(runtime, base, adminPassword, ownerPassword, adminPath, async () => (await runtime.getD1Database('ACCOUNTS')).prepare('DELETE FROM saas_rate').run());
   console.log('SAAS_RUNTIME_PASSED: signup, admin, domain review, Bridge, tenant isolation, real MCP OAuth, suspension/revocation, persistence');
 } finally {
   await runtime?.dispose();

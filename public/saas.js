@@ -125,15 +125,20 @@ function table(target, columns, rows, empty) {
   target.replaceChildren(wrapper);
 }
 
-function continueTo(workspace) {
-  // Signing up and signing in both land on the account page. Only a same-origin
-  // path that belongs to this very workspace is accepted from ?next.
+// Signing in lands on the account page. Only a same-origin path that belongs to
+// this very workspace is accepted from ?next; anything else falls back to /account.
+function signInTarget(workspace) {
   try {
     const next = new URL(params.get('next') || '', location.origin);
     if (next.origin === location.origin && (next.pathname === workspace || next.pathname === workspace.replace(/\/$/, ''))) return next.href;
   } catch { /* Ignore invalid return paths. */ }
-  const site = params.get('connect_site');
-  return site ? '/account?' + new URLSearchParams({ connect_site: site }) : '/account';
+  return '/account';
+}
+
+// Signing up always lands on /account: a ?next or ?connect_site in the URL never
+// moves a brand-new account straight into a workspace.
+function signUpTarget() {
+  return '/account';
 }
 
 function openOwnerAuth() {
@@ -156,8 +161,9 @@ function openOwnerAuth() {
   setMode(location.pathname !== '/signin');
   onForm('#owner-auth', async fields => {
     const { workspace } = await api(register ? '/account/register' : '/account/login', fields);
-    // Both paths end on /account: the account page is the entry point to the workspace.
-    location.assign(continueTo(workspace));
+    // The account page is the entry point to the workspace for both paths; a
+    // sign-in keeps a safe same-workspace ?next, a sign-up always lands on /account.
+    location.assign(register ? signUpTarget() : signInTarget(workspace));
   });
 }
 
@@ -404,7 +410,7 @@ try {
   } else {
     const account = await api('/account/me');
     if (account.user) {
-      if (params.has('next')) location.assign(continueTo(account.workspace));
+      if (params.has('next')) location.assign(signInTarget(account.workspace));
       else renderAccount(account);
     } else openOwnerAuth();
   }
