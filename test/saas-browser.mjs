@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 // things: an account and a workspace come first, a WordPress domain only decides
 // which hostname may be connected later on.
 const expectedSteps = [
-  'ورود به حساب و فضای کاری',
+  'ایجاد حساب و ورود به فضای کاری',
   'ثبت دامنهٔ وردپرس',
   'تأیید دامنه برای اتصال',
   'اتصال وردپرس',
@@ -156,6 +156,36 @@ export async function checkBrowser(runtime, origin, adminPassword, ownerPassword
       await waitForAccount();
       assert.equal(new URL(page.url()).origin, origin, 'An invalid ?next cannot leave the origin: ' + invalid);
       assert.equal(pathOf(page.url()), '/account', 'An invalid ?next falls back to /account: ' + invalid);
+      await signOut();
+    }
+
+    // 8. A valid ?connect_site carried across sign-in prefills the account page: the
+    // hostname of an unapproved site lands in the domain request form.
+    await page.goto(origin + '/signin?connect_site=' + encodeURIComponent('https://connect.example.com/'));
+    await fillSignin('browser@example.com');
+    await waitForAccount();
+    assert.equal(new URL(page.url()).pathname, '/account', 'A valid ?connect_site lands on the account page');
+    assert.equal(new URL(page.url()).searchParams.get('connect_site'), 'https://connect.example.com/', 'The connect_site value is carried to the account page');
+    await page.waitForFunction(() => document.querySelector('#request-domain [name=host]').value === 'connect.example.com');
+    await signOut();
+
+    // 9. An invalid ?next with a valid ?connect_site never leaves the origin and keeps the site.
+    await page.goto(origin + '/signin?next=' + encodeURIComponent('https://evil.example/account') + '&connect_site=' + encodeURIComponent('https://connect.example.com/'));
+    await fillSignin('browser@example.com');
+    await waitForAccount();
+    assert.equal(new URL(page.url()).origin, origin, 'An invalid ?next cannot leave the origin');
+    assert.equal(new URL(page.url()).pathname, '/account', 'An invalid ?next still lands on the account page');
+    assert.equal(new URL(page.url()).searchParams.get('connect_site'), 'https://connect.example.com/', 'A valid connect_site survives an invalid next');
+    await signOut();
+
+    // 10. Unsafe connect_site values are dropped and the sign-in lands on plain /account.
+    for (const unsafe of ['http://connect.example.com/', 'https://user:pass@connect.example.com/', 'https://localhost/', 'https://not a host/', 'javascript:alert(1)', 'https://-bad-.example/', 'https://example/']) {
+      await clearRate();
+      await page.goto(origin + '/signin?connect_site=' + encodeURIComponent(unsafe));
+      await fillSignin('browser@example.com');
+      await waitForAccount();
+      assert.equal(new URL(page.url()).origin, origin, 'An unsafe connect_site cannot leave the origin: ' + unsafe);
+      assert.equal(page.url(), origin + '/account', 'An unsafe connect_site is dropped: ' + unsafe);
       await signOut();
     }
 

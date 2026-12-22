@@ -125,14 +125,30 @@ function table(target, columns, rows, empty) {
   target.replaceChildren(wrapper);
 }
 
+// A connect_site value carried across sign-in is only a form prefill for the account
+// page: an HTTPS URL with a normal hostname and no credentials. Whether that host may
+// really be connected is still decided by the worker against approved domains.
+function connectSiteTarget() {
+  const site = params.get('connect_site');
+  if (!site) return null;
+  try {
+    const url = new URL(site);
+    const host = url.hostname.toLowerCase();
+    if (url.protocol !== 'https:' || url.username || url.password) return null;
+    if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(host)) return null;
+    return '/account?' + new URLSearchParams({ connect_site: url.href });
+  } catch { return null; }
+}
+
 // Signing in lands on the account page. Only a same-origin path that belongs to
-// this very workspace is accepted from ?next; anything else falls back to /account.
+// this very workspace is accepted from ?next; a safe ?connect_site then prefills
+// the account page, and anything else falls back to plain /account.
 function signInTarget(workspace) {
   try {
     const next = new URL(params.get('next') || '', location.origin);
     if (next.origin === location.origin && (next.pathname === workspace || next.pathname === workspace.replace(/\/$/, ''))) return next.href;
   } catch { /* Ignore invalid return paths. */ }
-  return '/account';
+  return connectSiteTarget() || '/account';
 }
 
 // Signing up always lands on /account: a ?next or ?connect_site in the URL never
