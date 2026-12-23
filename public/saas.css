@@ -152,3 +152,78 @@
   .saas-table td:not([data-label])::before { display:none; }
   .saas-table td.email, .saas-table td.domain { direction:inherit; text-align:end; overflow-wrap:anywhere; }
 }
+
+/* ---- Auth screen -------------------------------------------------------
+   The form is the point of the page: the intro is kept quiet beside it and
+   collapses on phones so the card is visible without scrolling past it. */
+.saas-auth { align-items:center; }
+.saas-intro { max-width:44rem; }
+.saas-intro h1 { max-width:19ch; }
+.saas-intro p { max-width:52ch; }
+.saas-steps li { line-height:1.6; }
+.saas-auth .saas-card { padding:clamp(20px,2.6vw,30px); }
+.saas-auth .saas-tabs { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; margin-block-end:18px; }
+.saas-auth .saas-tabs button { width:100%; min-height:38px; border-radius:9px; }
+.saas-auth .saas-card > h2 { font-size:1.35rem; margin-block:0 14px; }
+.saas-auth #owner-auth { display:grid; gap:2px; }
+.saas-auth #owner-auth label { margin:0 0 12px; }
+.saas-auth #owner-auth label > span { display:block; font-size:.88rem; color:var(--muted); }
+.saas-auth #owner-auth :is(input,select) { min-height:46px; font-size:1rem; }
+.saas-auth #password-help { margin:0 0 14px; font-size:.82rem; }
+.saas-auth #auth-submit { width:100%; min-height:46px; font-size:1rem; }
+.saas-auth .saas-error { margin:10px 0 0; font-size:.88rem; line-height:1.7; }
+.saas-auth .saas-tabs button:focus-visible,
+.saas-auth #auth-submit:focus-visible { outline-offset:2px; }
+.saas-auth .saas-card:focus-within { border-color:var(--ip-primary-border); }
+
+/* ---- Header controls shared by every SaaS screen ----------------------- */
+.saas-header .choice-trigger { min-width:0; }
+.saas-header .choice-value { max-width:11rem; }
+#header-actions { flex:none; }
+
+/* ---- Account page ------------------------------------------------------ */
+.saas-title .workspace-entry { max-width:26rem; }
+.workspace-entry #workspace-link { min-height:40px; }
+#account-email { direction:ltr; unicode-bidi:isolate; font-size:.92rem; }
+.saas-inline { align-items:flex-end; }
+.saas-inline label { min-width:0; }
+.saas-inline label > span { display:block; font-size:.86rem; color:var(--muted); }
+.saas-inline .primary,.saas-inline .secondary,.saas-inline .danger { flex:none; min-height:43px; }
+.saas-security form .primary { justify-self:start; }
+.saas-security .row { gap:10px; }
+.saas-card .saas-table { margin-block-start:10px; }
+.saas-stats .saas-stat span { font-size:.82rem; }
+#user-profile .saas-title h2 { margin:0; }
+#user-profile h3 { margin-block:16px 6px; font-size:.95rem; color:var(--muted); }
+#user-profile #profile-details .saas-title { margin-block-end:10px; }
+#user-profile #profile-details .saas-title p { font-size:.84rem; }
+#profile-domains .saas-table td:last-child { text-align:end; }
+
+/* Narrow screens: the intro shrinks to one line of context and the form card
+   comes first, so a phone never scrolls through a long pitch to reach it. */
+@media(max-width:900px) {
+  .saas-auth { gap:16px; }
+  .saas-intro { display:grid; gap:6px; }
+  .saas-intro h1 { font-size:clamp(1.4rem,5vw,1.9rem); max-width:none; margin-block-end:6px; }
+  .saas-intro p { font-size:.95rem; margin-block-end:8px; }
+  .saas-steps { margin-block-start:14px; gap:6px; }
+  .saas-steps li { font-size:.86rem; }
+  .saas-auth .saas-card { order:-1; }
+}
+@media(max-width:560px) {
+  .saas-intro p { display:none; }
+  .saas-intro h1 { font-size:1.5rem; }
+  .saas-steps { grid-template-columns:1fr 1fr; display:grid; gap:6px 10px; margin-block-start:10px; }
+  .saas-steps li:last-child { grid-column:1/-1; }
+  .saas-steps b { width:20px; height:20px; font-size:.72rem; }
+  .saas-main { padding-block:20px 44px; }
+  .saas-auth .saas-tabs button { min-height:44px; }
+  .saas-auth #owner-auth :is(input,select) { min-height:48px; }
+  .saas-title { align-items:flex-start; }
+  .saas-title .workspace-entry { max-width:none; }
+  .saas-inline label { flex-basis:100%; }
+  .saas-inline :is(.primary,.secondary,.danger) { width:100%; }
+  .saas-security form .primary { justify-self:stretch; }
+  #user-profile,#delete-dialog,#confirm-dialog { padding:16px; }
+}
+
