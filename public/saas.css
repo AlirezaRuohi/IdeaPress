@@ -63,7 +63,10 @@
 .saas-header .choice { width:auto; flex:none; }
 .saas-header .choice-trigger { min-height:38px; padding-inline:11px; }
 @media(max-width:560px) {
-  .saas-header { gap:6px; padding-inline:12px; }
+  /* The admin header carries two labelled links beside the language and theme
+     buttons; on a phone the row must wrap instead of pushing past the edge. */
+  .saas-header { gap:6px; padding-inline:12px; flex-wrap:wrap; row-gap:8px; }
+  .saas-header > .saas-actions { flex-wrap:wrap; flex:0 1 auto; min-width:0; justify-content:flex-end; }
   .saas-header .brand strong { display:none; }
   .saas-header .choice-trigger { max-width:104px; padding-inline:9px; }
   #header-actions button, #header-actions a, .saas-header [data-theme-toggle] { padding-inline:8px; font-size:.84rem; }
