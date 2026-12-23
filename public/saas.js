@@ -167,7 +167,13 @@ function openOwnerAuth() {
     $('#auth-name').hidden = !value;
     $('#auth-name input').disabled = !value;
     $('#password-help').hidden = !value;
-    $('#owner-auth [name=password]').autocomplete = value ? 'new-password' : 'current-password';
+    const password = $('#owner-auth [name=password]');
+    password.autocomplete = value ? 'new-password' : 'current-password';
+    // The hint and the twelve-character rule only apply while creating an account:
+    // an existing owner signing in may have a shorter password and gets no rule.
+    password.minLength = value ? 12 : 0;
+    if (value) password.setAttribute('aria-describedby', 'password-help');
+    else password.removeAttribute('aria-describedby');
     $('#show-register').setAttribute('aria-pressed', String(value));
     $('#show-login').setAttribute('aria-pressed', String(!value));
     $('#owner-auth .saas-error').textContent = '';

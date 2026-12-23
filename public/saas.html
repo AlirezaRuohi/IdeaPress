@@ -14,7 +14,7 @@
   <a class="brand" href="/"><span class="logo" aria-hidden="true">i</span><strong>IdeaPress</strong></a>
   <div class="saas-actions">
     <select data-language-picker aria-label="language"></select>
-    <button type="button" class="secondary" data-theme-toggle="icon" aria-label="Theme"></button>
+    <button type="button" class="secondary" data-theme-toggle="icon" aria-label="Theme" title="Theme"></button>
     <div id="header-actions" class="saas-actions"></div>
   </div>
 </header>
@@ -40,11 +40,11 @@
       <h1 data-i18n="tagline"></h1>
       <p data-i18n="taglineSub"></p>
       <ol class="saas-steps">
-        <li><b>۱</b><span data-i18n="stepAccount"></span></li>
-        <li><b>۲</b><span data-i18n="stepDomain"></span></li>
-        <li><b>۳</b><span data-i18n="stepApproval"></span></li>
-        <li><b>۴</b><span data-i18n="stepConnect"></span></li>
-        <li><b>۵</b><span data-i18n="stepDone"></span></li>
+        <li><b aria-hidden="true">۱</b><span data-i18n="stepAccount"></span></li>
+        <li><b aria-hidden="true">۲</b><span data-i18n="stepDomain"></span></li>
+        <li><b aria-hidden="true">۳</b><span data-i18n="stepApproval"></span></li>
+        <li><b aria-hidden="true">۴</b><span data-i18n="stepConnect"></span></li>
+        <li><b aria-hidden="true">۵</b><span data-i18n="stepDone"></span></li>
       </ol>
     </div>
     <div class="saas-card">
@@ -56,7 +56,7 @@
       <form id="owner-auth">
         <label id="auth-name"><span data-i18n="fullName"></span><input name="name" required maxlength="80" autocomplete="name"></label>
         <label><span data-i18n="email"></span><input name="email" type="email" required maxlength="254" autocomplete="email" dir="ltr"></label>
-        <label><span data-i18n="passwordLabel"></span><input name="password" type="password" required minlength="12" maxlength="200" autocomplete="new-password" dir="ltr"></label>
+        <label><span data-i18n="passwordLabel"></span><input name="password" type="password" required minlength="12" maxlength="200" autocomplete="new-password" dir="ltr" aria-describedby="password-help"></label>
         <p id="password-help" class="muted" data-i18n="passwordHelp"></p>
         <button type="submit" class="primary" id="auth-submit" data-i18n="authSubmitRegister"></button>
         <p class="saas-error" role="alert"></p>
