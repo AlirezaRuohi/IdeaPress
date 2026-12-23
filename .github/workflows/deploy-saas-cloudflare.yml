@@ -23,48 +23,57 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: 3c585f88e60923a37abff766c1c9687b
+      RUN_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
       SAAS_PUBLIC_URL: https://ideapress-saas.xxwph2qcxa-11yoma.workers.dev
-      RUN_COMMIT_MESSAGE: ${{ github.event.workflow_run.head_commit.message }}
     steps:
+      - name: Check out the exact verified commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+
+      # The decision is made from the files the commit changed, never from its
+      # message: a "UI:" commit that edits public/saas.css must still deploy.
       - name: Resolve whether this verified commit targets SaaS
         id: target
         shell: bash
         run: |
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
-            echo "should_deploy=true" >> "$GITHUB_OUTPUT"
-          elif [[ "$RUN_COMMIT_MESSAGE" == SaaS:* ]]; then
-            echo "should_deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
-            echo "This verified commit does not change the SaaS deployment; no resources will be modified."
+            DEPLOY_DISPATCH=true node scripts/deploy-targets.js saas
+            exit 0
           fi
+          git diff --name-only HEAD^ HEAD > "$RUNNER_TEMP/ideapress-changed.txt"
+          node scripts/deploy-targets.js saas $(cat "$RUNNER_TEMP/ideapress-changed.txt")
 
-      - name: Check out the exact verified commit
-        if: steps.target.outputs.should_deploy == 'true'
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-          persist-credentials: false
+      - name: Report the deployment decision
+        run: |
+          {
+            echo "### SaaS Worker deployment"
+            echo "- commit: $RUN_SHA"
+            echo "- changed files relevant to SaaS: ${{ steps.target.outputs.files || 'none' }}"
+            echo "- result: ${{ steps.target.outputs.reason }}"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Set up Node.js
-        if: steps.target.outputs.should_deploy == 'true'
+        if: steps.target.outputs.deploy == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: "24"
           cache: npm
 
       - name: Install locked dependencies
-        if: steps.target.outputs.should_deploy == 'true'
+        if: steps.target.outputs.deploy == 'true'
         run: npm ci
 
       - name: Require Cloudflare deployment credential
-        if: steps.target.outputs.should_deploy == 'true' && env.CLOUDFLARE_API_TOKEN == ''
+        if: steps.target.outputs.deploy == 'true' && env.CLOUDFLARE_API_TOKEN == ''
         run: |
           echo "::error::Missing CLOUDFLARE_API_TOKEN. Add it under Settings > Secrets and variables > Actions."
           exit 1
 
       - name: Rebuild the SaaS deployment config from its tracked template
-        if: steps.target.outputs.should_deploy == 'true'
+        if: steps.target.outputs.deploy == 'true'
         run: |
           node --input-type=module <<'NODE'
           import { readFileSync, writeFileSync } from 'node:fs';
@@ -92,13 +101,13 @@ jobs:
           NODE
 
       - name: Build and verify the SaaS Worker
-        if: steps.target.outputs.should_deploy == 'true'
+        if: steps.target.outputs.deploy == 'true'
         run: |
           npm run cf:saas:build
           npx wrangler deploy --dry-run --config cloudflare/wrangler.saas.jsonc --outdir dist/saas-production
 
       - name: Verify required SaaS secrets before touching production D1
-        if: steps.target.outputs.should_deploy == 'true'
+        if: steps.target.outputs.deploy == 'true'
         run: |
           npx wrangler secret list --config cloudflare/wrangler.saas.jsonc --format json > "$RUNNER_TEMP/ideapress-saas-secrets.json"
           node --input-type=module <<'NODE'
@@ -113,9 +122,9 @@ jobs:
           NODE
 
       - name: Apply SaaS account migrations to the dedicated D1 database
-        if: steps.target.outputs.should_deploy == 'true'
+        if: steps.target.outputs.deploy == 'true'
         run: npx wrangler d1 migrations apply ACCOUNTS --remote --config cloudflare/wrangler.saas.jsonc
 
       - name: Deploy the independent SaaS Worker
-        if: steps.target.outputs.should_deploy == 'true'
+        if: steps.target.outputs.deploy == 'true'
         run: npx wrangler deploy --config cloudflare/wrangler.saas.jsonc

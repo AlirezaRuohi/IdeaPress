@@ -102,6 +102,26 @@ npm run cf:dev
 
 دیتابیس محلی از دیتابیس حساب جداست. اجرای `cf:dev` به‌تنهایی نشانی عمومی برای اتصال ChatGPT ایجاد نمی‌کند.
 
+## انتشار خودکار با GitHub Actions
+
+دو Workflow مستقل وجود دارد: «Deploy IdeaPress SaaS to Cloudflare» برای Worker چندکاربرهٔ `ideapress-saas` و «Deploy IdeaPress to Cloudflare» برای Worker شخصی `ideapress-mcp`. هر دو پس از موفقیت Workflow تأیید (`Verify release contracts` / «Verify and package») روی `main` اجرا می‌شوند و با `workflow_dispatch` هم دستی قابل اجرایند.
+
+انتخاب اینکه کدام Worker باید منتشر شود از **فایل‌های تغییرکردهٔ همان Commit** گرفته می‌شود، نه از عنوان Commit:
+
+```sh
+git diff --name-only HEAD^ HEAD          # فهرست فایل‌های Commit
+node scripts/deploy-targets.js saas      # تصمیم برای Worker سرویس چندکاربره
+node scripts/deploy-targets.js personal  # تصمیم برای Worker شخصی
+```
+
+- تغییر در `public/`، `server/`، `plugin/`، `package.json` و ماژول‌های مشترک `cloudflare/` هر دو Worker را مؤثر می‌کند.
+- `cloudflare/saas-worker.js`، `cloudflare/saas-migrations/` و `cloudflare/wrangler.saas.example.jsonc` فقط Worker سرویس چندکاربره را مؤثر می‌کنند.
+- `cloudflare/migrations/` و `cloudflare/wrangler.example.jsonc` فقط Worker شخصی را مؤثر می‌کنند.
+- Commitهایی که فقط مستندات یا فایل‌های تست را عوض کنند، هیچ Workersی را منتشر نمی‌کنند و در خلاصهٔ اجرا عبارت «Deployment intentionally skipped» ثبت می‌شود.
+- `workflow_dispatch` روی `main` همیشه منتشر می‌کند؛ روی شاخه‌های دیگر به‌کلی اجرا نمی‌شود.
+
+منطق تصمیم در `scripts/deploy-targets.js` است و تست واحد آن در `test/deploy-targets.test.js` قرار دارد.
+
 ## محدودیت‌ها و امنیت
 
 - این Worker شخصی برای یک مالک با چند سایت و چند کلاینت OAuth است. سرویس چندکاربره در Worker مستقل `ideapress-saas` اجرا می‌شود؛ تنظیمات، دیتابیس و صف آن با این Worker مشترک نیستند.
