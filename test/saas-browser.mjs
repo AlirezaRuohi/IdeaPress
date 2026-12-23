@@ -238,6 +238,7 @@ export async function checkBrowser(runtime, origin, adminPassword, ownerPassword
     await profile.getByRole('button', { name: 'فعال‌سازی حساب', exact: true }).waitFor();
     await profile.getByRole('button', { name: 'بستن' }).click();
     await page.setViewportSize({ width: 390, height: 844 });
+    console.log("ADMIN-OVERFLOW", JSON.stringify(await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth, bsw: document.body.scrollWidth, wide: [...document.querySelectorAll("*")].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1); }).slice(0, 25).map(e => ({ tag: e.tagName, cls: String(e.className || "").slice(0, 50), id: e.id, right: Math.round(e.getBoundingClientRect().right), left: Math.round(e.getBoundingClientRect().left), w: Math.round(e.getBoundingClientRect().width) })) }))));
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Admin layout fits the mobile viewport');
     // Theme toggle persists across reloads; the language picker switches direction for RTL/LTR locales.
     const themeButton = page.locator('[data-theme-toggle]');
