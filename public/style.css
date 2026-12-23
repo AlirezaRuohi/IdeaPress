@@ -343,41 +343,35 @@ tr:last-child td { border-bottom:none; }
 
 .choice { display:inline-block; position:relative; width:100%; min-width:0; vertical-align:middle; }
 .choice-trigger { display:flex; align-items:center; gap:10px; text-align:start; }
-.choice-trigger::after {
-  content:''; flex:none; width:7px; height:7px; margin-inline-start:auto; margin-inline-end:3px;
-  border-inline-end:1.6px solid var(--ip-chevron); border-block-end:1.6px solid var(--ip-chevron);
-  transform:rotate(45deg); translate:0 -2px; transition:transform var(--ip-dur) var(--ip-ease),border-color var(--ip-dur);
-}
-.choice-trigger:hover::after { border-color:var(--ip-primary-text); }
+.choice-trigger > .choice-chevron { flex:none; display:inline-flex; margin-inline-start:auto; color:var(--ip-chevron); transition:color var(--ip-dur) var(--ip-ease),transform var(--ip-dur) var(--ip-ease); }
+.choice-trigger > .choice-chevron svg { width:16px; height:16px; }
+.choice-trigger[aria-expanded=true] > .choice-chevron { color:var(--ip-primary-text); transform:rotate(180deg); }
+.choice-trigger:hover > .choice-chevron { color:var(--ip-primary-text); }
 .choice-trigger[aria-expanded=true] { border-color:var(--ip-focus); box-shadow:0 0 0 3px var(--ip-focus-ring); }
-.choice-trigger[aria-expanded=true]::after { transform:rotate(225deg); translate:0 2px; border-color:var(--ip-primary-text); }
-.choice-trigger[aria-expanded=true]::after { margin-inline-end:1px; }
 .choice-value { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-weight:400; }
 .choice-menu {
-  position:fixed; inset:auto; z-index:60; display:block; padding:5px; margin:0; min-width:0;
+  position:fixed; inset:auto; z-index:60; display:block; padding:6px; margin:0; min-width:0;
   overflow:auto; overscroll-behavior:contain; background:var(--surface); color:var(--ink); border:1px solid var(--line);
-  border-radius:12px; box-shadow:var(--ip-menu-shadow); text-align:start; font-weight:400; font-size:.92rem;
+  border-radius:14px; box-shadow:var(--ip-menu-shadow); text-align:start; font-weight:400; font-size:.95rem;
   animation:ip-menu-in .12s var(--ip-ease);
 }
 @keyframes ip-menu-in { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
 .choice-option {
-  display:flex; align-items:center; gap:8px; min-height:36px; overflow-wrap:anywhere;
-  padding:7px 10px; border-radius:8px; color:var(--ink); user-select:none; cursor:pointer;
+  display:flex; align-items:center; gap:10px; min-height:40px; overflow-wrap:anywhere;
+  padding:8px 11px; border-radius:9px; color:var(--ink); user-select:none; cursor:pointer;
+  transition:background var(--ip-dur) var(--ip-ease),color var(--ip-dur) var(--ip-ease);
 }
+.choice-option > .choice-check { order:2; flex:none; display:inline-flex; margin-inline-start:auto; color:var(--ip-primary-text); opacity:0; transition:opacity var(--ip-dur) var(--ip-ease); }
+.choice-option > .choice-check svg { width:16px; height:16px; }
+.choice-option[aria-selected=true] > .choice-check { opacity:1; }
 /* The selected row shows its check mark at the inline end of the row, so the
    label keeps the same starting edge as every other option. */
-.choice-option[aria-selected=true]::before { order:2; margin-inline-start:auto; margin-inline-end:1px; }
 .choice-option > * { min-width:0; }
 .choice-option[aria-selected=true] { background:var(--ip-primary-soft); color:var(--ip-primary-text); font-weight:700; }
 /* Hover keeps the row's own text colour: the surface tint changes, never the ink,
    so a hovered label can never fall to the same colour as its background. */
 .choice-option:is(:hover,.highlight):not([aria-disabled=true]) { background:var(--ip-hover); }
 .choice-option[aria-selected=true]:is(:hover,.highlight) { background:var(--ip-primary-soft-hover); }
-.choice-option[aria-selected=true]::before {
-  content:''; flex:none; width:6px; height:10px;
-  border-inline-end:2px solid currentColor; border-block-end:2px solid currentColor;
-  transform:rotate(40deg) translateY(-1px);
-}
 .choice-option[aria-disabled=true] { color:var(--ip-disabled-ink); cursor:not-allowed; }
 .choice-option[aria-disabled=true]:hover { background:transparent; }
 

@@ -1,3 +1,5 @@
+import { iconMarkup } from './icons.js';
+
 const controls = new WeakMap();
 let active = null;
 let sequence = 0;
@@ -111,7 +113,14 @@ function sync(control) {
     row.dataset.index=index;
     row.setAttribute('aria-selected',String(option.selected));
     if(option.disabled || (option.parentElement.tagName==='OPTGROUP' && option.parentElement.disabled))row.setAttribute('aria-disabled','true');
-    row.textContent=option.label;
+    const label = document.createElement('span');
+    label.className = 'choice-label';
+    label.textContent = option.label;
+    const check = document.createElement('span');
+    check.className = 'choice-check';
+    check.setAttribute('aria-hidden', 'true');
+    check.innerHTML = iconMarkup('check');
+    row.append(label, check);
     if (option.lang) row.lang = option.lang;
     return [row];
   });
@@ -144,7 +153,11 @@ function init(select) {
   list.setAttribute('role','listbox');
   if(list.showPopover)list.setAttribute('popover','manual');
   button.setAttribute('aria-controls',list.id);
-  button.append(value);
+  const chevron = document.createElement('span');
+  chevron.className = 'choice-chevron';
+  chevron.setAttribute('aria-hidden', 'true');
+  chevron.innerHTML = iconMarkup('chevron-down');
+  button.append(value, chevron);
   root.append(button,list);
   const control={select,root,button,value,list};
   controls.set(select,control);
