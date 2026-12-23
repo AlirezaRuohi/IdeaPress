@@ -247,7 +247,7 @@ details > p { margin-block:8px; }
 .login-card .brand { align-self:flex-start; margin-block-end:30px; }
 .login-card h1 { font-size:clamp(1.5rem,3vw,2.05rem); }
 .login-card > p:first-of-type { margin-block-end:25px; }
-.login-card .primary { width:100%; min-height:45px; justify-content:space-between; padding-inline:15px; }
+.login-card .primary { width:100%; min-height:45px; justify-content:center; gap:8px; padding-inline:15px; }
 .login-card #login-error { margin-block:8px 0; }
 .login-card #login-error:empty { display:none; }
 .login-guide { width:fit-content; margin-block-start:18px; font-weight:700; }
@@ -287,7 +287,7 @@ details > p { margin-block:8px; }
 .nav { width:100%; display:flex; align-items:center; gap:9px; min-height:37px; margin-block:2px; padding:5px 9px; border:1px solid transparent; border-radius:8px; background:transparent; color:#e1dff2; text-align:start; }
 .nav:hover { background:#302b52; color:#fff; }
 .nav.active { background:#3b326c; color:#fff; border-color:#5e4eab; }
-.nav-icon { width:20px; flex:none; text-align:center; color:#b7a8ff; font:700 15px/1 system-ui,sans-serif; }
+.nav-icon { width:20px; flex:none; display:inline-flex; align-items:center; justify-content:center; color:#b7a8ff; }
 .nav b { margin-inline-start:auto; color:#fff; background:#5b499b; min-width:23px; text-align:center; padding-inline:5px; border-radius:8px; font-size:11px; }
 .sidebar-bottom { padding:9px 3px 0; border-top:1px solid rgb(255 255 255/.12); }
 .main-shell { margin-inline-start:var(--sidebar-width); min-width:0; }
@@ -445,6 +445,20 @@ progress:indeterminate::-webkit-progress-bar { background:transparent; }
 @keyframes upload-progress { from { background-position:100% 0; } to { background-position:0 0; } }
 #upload-preview { display:block; max-width:100%; max-height:240px; object-fit:contain; border-radius:10px; margin-block-end:14px; }
 .nav-icon svg,.icon svg { width:17px; height:17px; flex:none; }
+
+/* ---- Icon sizing (Lucide, public/icons.js) ------------------------------- */
+:is(.primary,.secondary,.danger,.text-button,.suggestions button,.login-guide) svg { width:17px; height:17px; flex:none; }
+.composer button svg { width:19px; height:19px; }
+.stat-icon svg { width:17px; height:17px; }
+.welcome-symbol svg,.surface-icon svg { width:21px; height:21px; }
+.tag svg,.note-label svg { width:14px; height:14px; vertical-align:-2px; }
+.chat-top svg { width:16px; height:16px; vertical-align:-2px; margin-inline-end:4px; }
+.login-flow svg.flow-arrow { width:15px; height:15px; color:#cfc6ff; opacity:.85; }
+.login-guide { display:inline-flex; align-items:center; gap:6px; }
+/* The sign-in form sets its own padding and height on the button; keep the flex box
+   from the shared button rule so the icon stays beside the label. */
+.login-card button.primary { display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+
 
 
 .loading-dots { display:inline-flex; gap:4px; }
