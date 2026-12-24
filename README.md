@@ -1,98 +1,154 @@
 # IdeaPress
+### A WordPress MCP bridge for ChatGPT and Codex
 
-**فارسی** · [English](docs/readme/en.md) · [العربية](docs/readme/ar.md) · [Español](docs/readme/es.md) · [Français](docs/readme/fr.md) · [Deutsch](docs/readme/de.md) · [Português (Brasil)](docs/readme/pt-BR.md) · [Italiano](docs/readme/it.md) · [Türkçe](docs/readme/tr.md) · [Русский](docs/readme/ru.md) · [Українська](docs/readme/uk.md) · [简体中文](docs/readme/zh-Hans.md) · [繁體中文](docs/readme/zh-Hant.md) · [日本語](docs/readme/ja.md) · [한국어](docs/readme/ko.md) · [हिन्दी](docs/readme/hi.md) · [اردو](docs/readme/ur.md) · [বাংলা](docs/readme/bn.md) · [Bahasa Indonesia](docs/readme/id.md) · [Nederlands](docs/readme/nl.md) · [Polski](docs/readme/pl.md)
+IdeaPress connects WordPress sites to AI-assisted development environments through the **Model Context Protocol (MCP)**. It combines a WordPress Bridge plugin with a Node.js MCP service and Cloudflare Worker deployments, so supported clients can inspect and manage WordPress content through controlled tools.
 
-[دانلود افزونهٔ نصب‌پذیر Bridge 1.0.0](https://github.com/AlirezaRuohi/IdeaPress/releases/download/v1.0.0/ideapress-bridge-1.0.0.zip) · [دانلود سورس 1.0.0](https://github.com/AlirezaRuohi/IdeaPress/releases/download/v1.0.0/ideapress-source-1.0.0.zip)
+**Latest release:** [v1.0.0](https://github.com/AlirezaRuohi/IdeaPress/releases/tag/v1.0.0)  
+**Installable WordPress Bridge:** [Download ZIP](https://github.com/AlirezaRuohi/IdeaPress/releases/download/v1.0.0/ideapress-bridge-1.0.0.zip)  
+**Source package:** [Download ZIP](https://github.com/AlirezaRuohi/IdeaPress/releases/download/v1.0.0/ideapress-source-1.0.0.zip)  
+**Languages:** [فارسی](#معرفی-فارسی) · [English](docs/readme/en.md) · [Other translations](docs/readme/)
 
-پلاگین و سرور MCP برای مدیریت وردپرس از داخل **ChatGPT و Codex**.
+<p align="center">
+  <img alt="Node.js" src="https://img.shields.io/badge/Node.js-24-339933?logo=nodedotjs">
+  <img alt="WordPress" src="https://img.shields.io/badge/WordPress-Bridge-21759B?logo=wordpress">
+  <img alt="MCP" src="https://img.shields.io/badge/Protocol-MCP-6A5ACD">
+  <img alt="Cloudflare" src="https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare">
+  <img alt="License" src="https://img.shields.io/badge/License-GPL--2.0--or--later-blue">
+</p>
 
-[انتقال بومی فایل و ثبت تصویر شاخص در 1.0.0](docs/NATIVE-MEDIA.fa.md) · [تغییرات نسخه‌ها](CHANGELOG.md)
+## Why it exists
 
-در **0.11.0**، پنل راست‌چین و واکنش‌گرا، منوهای انتخاب با ماوس و صفحه‌کلید و راهنمای فارسی جست‌وجوپذیر در مسیر `/#help` ارائه می‌شوند. راهنما از صفحهٔ ورود و داخل پنل در دسترس است. [مستند امکانات پنل و ارسال تصویر](docs/WORKSPACE-0.10.fa.md)
+Managing a WordPress site often requires switching between the CMS, hosting tools, and development utilities. IdeaPress exposes a structured set of WordPress operations to MCP-compatible clients while keeping connection credentials and consequential writes under explicit control.
 
-[اصلاح خطای Smoke در نسخهٔ 0.9.1 / Bridge 0.7.1](docs/HOTFIX-0.9.1.fa.md): تشخیص اجرای اسنیپت با رسید امضاشده، مقاوم در برابر حذف کامنت HTML؛ همراه با مرحلهٔ شکست و جزئیات Rollback.
+## Product components
 
-کاربر در همان محیط ChatGPT یا Codex گفتگو می‌کند؛ IdeaPress ابزارهای وردپرس را اجرا می‌کند و نتیجه را برمی‌گرداند. برای این مسیر به چت مستقل یا کلید API مدل نیاز نیست.
+| Component | Responsibility |
+|---|---|
+| **WordPress Bridge plugin** | Provides the WordPress-side integration and executes authorized site operations. |
+| **Node.js MCP service** | Self-hosted service for managing connections and exposing MCP tools over supported transports. |
+| **Personal Cloudflare Worker** | Remote MCP deployment for one owner managing multiple WordPress sites. |
+| **SaaS Cloudflare Worker** | Separate multi-user service with account and workspace isolation. |
+| **ChatGPT / Codex package** | Client configuration and manifest generated for a hosted MCP endpoint. |
 
-[بررسی گزارش و راهنمای 0.9.0 / Bridge 0.7.0](docs/REVIEW-0.9.fa.md): اتصال بدون کپی رمز از چت یا وردپرس، مجوز فقط‌خواندن واقعی، Hook/Context صریح PHP و مهاجرت محافظت‌شدهٔ اسنیپت‌ها؛ همراه با کارت تأیید داخل چت و مدیریت بومی کد بدون WPCode. نسخهٔ 0.8 همچنین انتشار تک‌تأییدی با smoke/rollback، API جایگزین WP-CLI، ویرایش دقیق متن، ورود غیرفعال WPCode، ویرایش محافظ WooCommerce و تشخیص واکنش‌گرایی را اضافه می‌کند. کاتالوگ شامل ۱۰۵ ابزار مدل و یک کنترل خصوصی برای کلیک انسانی کارت است.
+## Selected capabilities
 
-Worker شخصی `ideapress-mcp` برای یک مالک با چند سایت و چند اتصال OAuth است؛ سهمیهٔ منابع بین سایت‌ها و اتصال‌های همان مالک مشترک است. سرویس چندکاربره در Worker مستقل `ideapress-saas` ارائه می‌شود. برای انتقال بومی فایل، Worker نسخهٔ 1.0.0 با Bridge نسخهٔ 0.8.0 و بالاتر سازگار است.
+- Read and manage supported WordPress posts, pages, taxonomies, settings, comments, and media.
+- Connect through MCP-compatible ChatGPT and Codex workflows.
+- OAuth/PKCE-based connection flows and protected handling of site credentials.
+- Approval controls for consequential writes, with previews and scoped permissions.
+- WordPress-native media transfer, validation, Media Library receipts, and optional featured-image assignment.
+- Content and theme-file workflows with version checks and guarded rollback paths.
+- Node.js and Cloudflare deployment paths, with D1-backed persistence for the Worker deployment.
+- Persian right-to-left workspace UI and a multilingual documentation set.
 
-[آزمون Staging و مقایسهٔ تصویری](docs/STAGING.fa.md) در نسخهٔ 0.8.1 اضافه شده است. این مسیر به محیط آزمایشی و مرجع بازبینی‌شده نیاز دارد؛ موفقیت تست بصری سایت در این جلسه اعلام نمی‌شود.
+The available tools and permissions are defined by the current release and the connected WordPress site's capabilities. The project does not require an OpenAI API key merely to use ChatGPT or Codex as the MCP client.
 
-## اجزا
+## Architecture
 
-- **افزونهٔ وردپرس Bridge 1.0.0:** نصب روی وردپرس برای فایل قالب، پیش‌نمایش، انتشار، بازگشت و ورود تصویر.
-- **سرور MCP 1.0.0:** ابزارهای مشترک Streamable HTTP، OAuth/PKCE و مدیریت امن رمزهای اتصال.
-- **بستهٔ پلاگین ChatGPT/Codex:** از نشانی واقعی سرور ساخته می‌شود؛ حاوی manifest، اتصال OAuth، آیکن و راهنمای استفاده در هر دو محصول است.
-- **صفحهٔ مدیریت اتصال:** برای افزودن سایت، اجازهٔ اتصال کلاینت‌ها و تأیید تغییرها. صفحهٔ شروع اکنون اتصال ChatGPT/Codex است.
+~~~mermaid
+flowchart LR
+    Client[ChatGPT or Codex] <-->|MCP| Service[IdeaPress MCP service]
+    Service --> Node[Node.js self-hosted runtime]
+    Service --> Worker[Cloudflare Worker]
+    Node --> Bridge[WordPress Bridge plugin]
+    Worker --> Bridge
+    Bridge --> WP[WordPress site]
+    Node --> SQLite[(SQLite)]
+    Worker --> D1[(Cloudflare D1)]
+    Admin[Owner or workspace admin] --> Approval[Approval and connection controls]
+    Approval --> Service
+~~~
 
-[تنظیم زبان پنل، کارت تأیید و افزونهٔ وردپرس](docs/LOCALIZATION.md)
+## Getting started
 
-## نسخهٔ SaaS
+### Requirements
 
-IdeaPress حالت SaaS جداگانه‌ای برای ثبت‌نام، فضاهای کاریِ مستقل و مدیریت کاربران و دامنه‌ها دارد. ثبت‌نام مستقیماً به صفحهٔ حساب (`/account`) می‌رسد و کاربر از همان‌جا و بدون انتظار برای تأیید دامنه وارد فضای کاری خودش می‌شود؛ تأیید دامنه فقط مجوز اتصال به همان میزبان وردپرس را می‌دهد. [ورود و ثبت‌نام کاربران](https://ideapress-saas.xxwph2qcxa-11yoma.workers.dev/) · [راهنمای پیکربندی مسیر محرمانهٔ مدیر](docs/SAAS.fa.md) · [راهنمای SaaS روی Cloudflare](docs/SAAS.fa.md)
+- Node.js 24.18 or later
+- npm
+- Python 3 only when rebuilding the distributable plugin package
 
-## اجرا روی Cloudflare
+### Run the Node.js service
 
-نسخهٔ 1.0.0 شامل Worker، ذخیره‌سازی پایدار D1، OAuth، migrationها و تنظیمات Wrangler است. [راهنمای Cloudflare](docs/CLOUDFLARE.fa.md) مراحل پلن رایگان، آماده‌سازی، ساخت دیتابیس و انتشار را توضیح می‌دهد.
-
-```sh
-npm ci
-npm run cf:init
-```
-
-برای ارتقای Worker موجود، `cloudflare/wrangler.jsonc` و `cloudflare/.secrets.json` را از نصب قبلی به همان مسیرها در پوشهٔ نسخهٔ جدید منتقل کنید. نام Worker، شناسهٔ D1 و `ENCRYPTION_KEY` قبلی را حفظ کنید. سپس `npm ci`، `npm run cf:build` و `npm run cf:deploy` را اجرا کنید. در Windows CMD از `npm.cmd` استفاده کنید. پس از انتشار، مسیر `/health` نسخهٔ فعال را مشخص می‌کند.
-
-اگر تنظیمات نصب قدیمی اتصال Browser یا صف کارها را ندارد، قبل از انتشار `npm run cf:upgrade` را برای افزودن این bindingها اجرا کنید.
-
-## اجرای Node برای مدیر سرویس
-
-نیازمندی: Node.js 24.18+ و npm. دریافت و استفاده از ZIP آمادهٔ وردپرس به Python نیاز ندارد؛ ساخت دوبارهٔ آن نیازمند Python 3 است.
-
-```sh
+~~~bash
 npm ci
 npm run setup
 npm start
-```
+~~~
 
-مدیریت اتصال در `http://localhost:3100` باز می‌شود. رمز ورود مقدار `ADMIN_PASSWORD` در فایل `.env` است. این فایل را در گیت یا گفتگو منتشر نکنید. برای اتصال از چت وب، سرویس باید روی HTTPS قابل دسترسی باشد و `PUBLIC_URL` به origin واقعی آن تنظیم شود. کاربر نهایی به اجرای Node روی کامپیوتر خودش نیاز ندارد.
+The local connection workspace is available at http://localhost:3100. Configure the service using **.env.example** and the setup flow. Set a strong **ADMIN_PASSWORD**, a private **ENCRYPTION_KEY**, and the correct **PUBLIC_URL** before exposing the service.
 
-افزونهٔ `dist/ideapress-bridge-1.0.0.zip` را از پیشخوان وردپرس نصب کنید. سپس از «سایت‌های من» فقط نشانی HTTPS عمومی و سطح دسترسی را وارد کنید؛ لینک مخصوص وردپرس را باز و مجوز اتصال را تأیید کنید. یا از ابزارها ← IdeaPress در وردپرس شروع کنید. مسیر دستی Application Password فقط یک جایگزین پیشرفته است. رمز اصلی وردپرس را وارد نکنید. WordPress Multisite و سایت‌های روی شبکهٔ خصوصی در این نسخه پشتیبانی نمی‌شوند.
+Do not commit **.env**, Cloudflare secrets, WordPress application passwords, OAuth tokens, or generated local database files. Do not expose the management service over plain public HTTP.
 
-## اتصال از ChatGPT و Codex
+### Deploy to Cloudflare
 
-[راهنمای مشترک ChatGPT و Codex](docs/CHATGPT-CODEX.fa.md) مسیر کامل اتصال، OAuth، بستهٔ پلاگین و تنظیم CLI را توضیح می‌دهد.
+The repository includes separate configurations and deployment workflows for the personal Worker and the SaaS Worker.
 
-پس از میزبانی HTTPS، بسته از صفحهٔ اتصال قابل دریافت است. برای ساخت همراه با بررسی آنلاین سرور:
+~~~bash
+npm ci
+npm run cf:init
+npm run cf:build
+~~~
 
-```sh
-npm run package:chatgpt
-```
+Follow the deployment guides before publishing or upgrading an existing Worker:
 
-خروجی `dist/ideapress-chatgpt-codex-1.0.0.zip` یک پلاگین قابل حمل با `plugin.json`، `mcp.json` و راهنمای مشترک CHAT/CODEX است. توکن یا رمز اتصال در آن نیست. ساخت بسته روی localhost رد می‌شود. بسته پس از داشتن endpoint واقعی باید در حساب ذخیره و نصب شود؛ ZIP به‌تنهایی سرویس را منتشر نمی‌کند.
+- [Cloudflare deployment](docs/CLOUDFLARE.fa.md)
+- [SaaS setup and administration](docs/SAAS.fa.md)
+- [Node.js deployment](docs/DEPLOYMENT.md)
+- [ChatGPT and Codex connection](docs/CHATGPT-CODEX.fa.md)
 
-## قابلیت‌ها
+For an existing installation, preserve its Worker name, D1 database ID, and encryption key. Do not replace production secrets with example values during an upgrade.
 
-۱۱۲ ابزار ثبت‌شده: خواندن سایت/محتوا/رسانه/دیدگاه، مدیریت نوشته و برگه، دسته و برچسب، نسخه‌های محتوا، تنظیمات، ورود تصویر، قالب پیش‌نویس یا کلاسیک، جست‌وجو/ویرایش/حذف فایل، پیش‌نمایش، انتشار و بازگشت.
+## Development and verification
 
-اتصال‌ها ابتدا سخت‌گیرانه‌اند. مالک می‌تواند برای هر سایت/اتصال، حالت متعادل را فعال کند تا کارهای کم‌خطر با اجازهٔ قبلی اجرا شوند. تغییرات حساس در پنل یا کارت انسانی MCP Apps تأیید می‌شوند. ویرایش همان مورد می‌تواند اجازهٔ ۳۰دقیقه‌ای و حداکثر ۲۰ بار داشته باشد؛ فعال‌سازی کد و تغییر وضعیت انتشار شامل آن نیست. پیشنهاد بعد از ۳۰ دقیقه منقضی می‌شود. نوشتن فایل به hash نسخهٔ خوانده‌شده نیاز دارد. عملیات ناموفق خودکار تکرار نمی‌شوند. انتشار قالب به بررسی پیش‌نمایش و پشتیبان تازهٔ فایل‌ها/دیتابیس نیاز دارد؛ این سرویس ابزار بکاپ دیتابیس نیست. نوشتن PHP در فایل قالب به PHP CLI برای بررسی نحو نیاز دارد؛ اسنیپت PHP بومی از parser خود PHP استفاده می‌کند و به باینری CLI وابسته نیست.
-
-چت آزمایشی نسخهٔ قبل برای سازگاری در کد مانده است، اما در ناوبری اصلی نیست و هیچ وابستگی‌ای به مسیر MCP ندارد. `OPENAI_API_KEY` برای استفاده در ChatGPT/Codex لازم نیست.
-
-## تست و میزبانی
-
-```sh
+~~~bash
+npm ci
 npm run check
 npm test
-npm run cf:test
 npm run cf:build
+npm run cf:test
 npm run test:wordpress
-npm run package:plugin
-```
+~~~
 
-آزمون مرورگر با `npx playwright install chromium` و سپس `npm run test:browser` اجرا می‌شود. سناریوهای ورود، منوهای انتخاب، راهنما، تأیید عملیات، ارسال تصویر و مسیرهای اصلی پنل با Chromium آزمایش می‌شوند.
+Browser verification requires Chromium:
 
-[راهنمای میزبانی](docs/DEPLOYMENT.md)، [ابزارها](docs/TOOLS.md)، [معماری و امنیت](docs/ARCHITECTURE.md)، [وضعیت تست](docs/VALIDATION.md) و [بررسی WPVibe](docs/WPVIBE-REVIEW.fa.md) در پوشهٔ docs هستند. در مسیر Node، SQLite به دیسک پایدار نیاز دارد و `.env` و داده‌ها باید با هم پشتیبان گرفته شوند. در مسیر Cloudflare، D1 و Worker Secrets استفاده می‌شوند و فایل خصوصی کلید رمزگذاری باید حفظ شود. مسیر Node برای چند replica آماده نیست؛ هر دو مسیر فعلاً تک‌مالک‌اند و SaaS چندکاربره نیستند.
+~~~bash
+npx playwright install chromium
+npm run test:browser
+~~~
 
-کد مستقل از WPVibe و با مجوز GPL-2.0-or-later منتشر شده است. مسیر Node.js و Worker شخصی `ideapress-mcp` برای یک مالک و چند سایت طراحی شده‌اند؛ سرویس چندکاربره در Worker مستقل `ideapress-saas` با حساب‌ها و فضاهای کاری جداگانه اجرا می‌شود. درگاه پرداخت و قابلیت‌های billing در این نسخه پیاده‌سازی نشده‌اند. Elementor و به‌روزرسانی گروهی در محدودهٔ ابزارهای موجود پشتیبانی می‌شوند.
+GitHub Actions runs checks, tests, Cloudflare build/runtime verification, WordPress tests, browser tests, and plugin packaging. A staging WordPress site is required for tests that exercise a real WordPress installation.
+
+## Security and operational boundaries
+
+- Connection secrets are handled by the service; never put WordPress credentials in client-side configuration or generated client packages.
+- Consequential changes are governed by approval controls. Review the target site and operation before approving a write.
+- Use HTTPS for remotely reachable MCP endpoints.
+- Take and verify backups before changing theme files or publishing changes.
+- WordPress Multisite and sites reachable only through private networks are outside the currently documented support scope.
+- The Node.js and personal Worker deployments are designed for one owner. The separate SaaS Worker provides multi-user workspaces.
+- Payment, subscription billing, and paid-plan enforcement are not implemented as part of this release.
+
+## Documentation
+
+- [Architecture and security](docs/ARCHITECTURE.md)
+- [Tool catalog](docs/TOOLS.md)
+- [Validation and test coverage](docs/VALIDATION.md)
+- [Native media workflow](docs/NATIVE-MEDIA.fa.md)
+- [Workspace UI and approvals](docs/WORKSPACE-0.10.fa.md)
+- [Version history](CHANGELOG.md)
+
+## معرفی فارسی
+
+**IdeaPress** یک پل ارتباطی میان وردپرس و محیط‌های هوش مصنوعی سازگار با پروتکل MCP است. این پروژه از افزونهٔ اختصاصی وردپرس، سرویس MCP مبتنی بر Node.js و نسخه‌های قابل‌استقرار روی Cloudflare Workers تشکیل شده است تا مدیریت محتوا و رسانهٔ وردپرس از طریق ChatGPT و Codex با کنترل دسترسی و تأیید عملیات انجام شود.
+
+قابلیت‌های شاخص شامل اتصال OAuth/PKCE، مدیریت نوشته‌ها و برگه‌ها، انتقال بومی رسانه به کتابخانهٔ وردپرس، پیش‌نمایش و تأیید تغییرات، کنترل مجوزها و مسیر مستقل SaaS با فضای کاری چندکاربره است. استقرار شخصی Node.js و Worker برای یک مالک طراحی شده‌اند؛ نسخهٔ SaaS روی Worker جداگانه اجرا می‌شود.
+
+نسخهٔ پایدار فعلی **1.0.0** است. پیش از هر استقرار، مستندات امنیت، پشتیبان‌گیری و ارتقای Cloudflare را مطالعه کنید. پرداخت و صورتحساب اشتراک در محدودهٔ نسخهٔ فعلی نیست.
+
+## License
+
+IdeaPress is released under **GPL-2.0-or-later**. See [LICENSE](LICENSE).
+
+---
+
+**Project development:** Alireza Ruohi

@@ -21,3 +21,6 @@ public/ideapress-bridge.zip
 
 # Local UI audit scratch (screenshots, probe scripts)
 _uiwork/
+
+# Versioned distributables belong in GitHub Releases, not the source tree
+/downloads/*.zip
