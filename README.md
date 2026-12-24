@@ -6,7 +6,7 @@ IdeaPress connects WordPress sites to AI-assisted development environments throu
 **Latest release:** [v1.0.0](https://github.com/AlirezaRuohi/IdeaPress/releases/tag/v1.0.0)  
 **Installable WordPress Bridge:** [Download ZIP](https://github.com/AlirezaRuohi/IdeaPress/releases/download/v1.0.0/ideapress-bridge-1.0.0.zip)  
 **Source package:** [Download ZIP](https://github.com/AlirezaRuohi/IdeaPress/releases/download/v1.0.0/ideapress-source-1.0.0.zip)  
-**زبان‌ها:** [فارسی](README.md) · [English](docs/readme/en.md) · [Other translations](docs/readme/)
+**Languages:** [فارسی](#معرفی-فارسی) · [English](docs/readme/en.md) · [Other translations](docs/readme/)
 
 <p align="center">
   <img alt="Node.js" src="https://img.shields.io/badge/Node.js-24-339933?logo=nodedotjs">
@@ -136,6 +136,14 @@ GitHub Actions runs checks, tests, Cloudflare build/runtime verification, WordPr
 - [Native media workflow](docs/NATIVE-MEDIA.fa.md)
 - [Workspace UI and approvals](docs/WORKSPACE-0.10.fa.md)
 - [Version history](CHANGELOG.md)
+
+## معرفی فارسی
+
+**IdeaPress** یک پل ارتباطی میان وردپرس و محیط‌های هوش مصنوعی سازگار با پروتکل MCP است. این پروژه از افزونهٔ اختصاصی وردپرس، سرویس MCP مبتنی بر Node.js و نسخه‌های قابل‌استقرار روی Cloudflare Workers تشکیل شده است تا مدیریت محتوا و رسانهٔ وردپرس از طریق ChatGPT و Codex با کنترل دسترسی و تأیید عملیات انجام شود.
+
+قابلیت‌های شاخص شامل اتصال OAuth/PKCE، مدیریت نوشته‌ها و برگه‌ها، انتقال بومی رسانه به کتابخانهٔ وردپرس، پیش‌نمایش و تأیید تغییرات، کنترل مجوزها و مسیر مستقل SaaS با فضای کاری چندکاربره است. استقرار شخصی Node.js و Worker برای یک مالک طراحی شده‌اند؛ نسخهٔ SaaS روی Worker جداگانه اجرا می‌شود.
+
+نسخهٔ پایدار فعلی **1.0.0** است. پیش از هر استقرار، مستندات امنیت، پشتیبان‌گیری و ارتقای Cloudflare را مطالعه کنید. پرداخت و صورتحساب اشتراک در محدودهٔ نسخهٔ فعلی نیست.
 
 ## License
 
