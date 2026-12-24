@@ -20,7 +20,7 @@ public/ideapress-bridge.zip
 /cloudflare/.secrets.saas.json
 
 # Local UI audit scratch (screenshots, probe scripts)
-/_uiwork/
+_uiwork/
 
 # Versioned distributables belong in GitHub Releases, not the source tree
 /downloads/*.zip
